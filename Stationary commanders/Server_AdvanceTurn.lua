@@ -31,11 +31,11 @@ function Server_AdvanceTurn_Order(game, order, result, skipThisOrder, addNewOrde
 
 		-- show better skipped message
 		local visibility = game.Settings.FogLevel == WL.GameFogLevel.NoFog and nil or {};
-		local orderType = (isAirlift and 'airlift' or 'attack/transfer') .. ' involving commanders';
-		local from = ' from ' .. game.Map.Territories[(isAirlift and order.FromTerritoryID or order.From)].Name;
-		local to = ' to ' .. game.Map.Territories[(isAirlift and order.ToTerritoryID or order.To)].Name;
+		local orderType = (isAirlift and 'airlift' or 'attack/transfer') .. ' order';
+		local from = ' FROM ' .. game.Map.Territories[(isAirlift and order.FromTerritoryID or order.From)].Name;
+		local to = ' TO ' .. game.Map.Territories[(isAirlift and order.ToTerritoryID or order.To)].Name;
 
-		addNewOrder(WL.GameOrderEvent.Create(order.PlayerID, 'Mod skipped order: ' .. orderType .. from .. to, visibility));
+		addNewOrder(WL.GameOrderEvent.Create(order.PlayerID, 'Removing Commander from ' .. orderType .. from .. to, visibility));
 	end
 
 	if game.Settings.NoSplit then
