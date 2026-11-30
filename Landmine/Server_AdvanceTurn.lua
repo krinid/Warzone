@@ -56,7 +56,8 @@ function Server_AdvanceTurn_Order (game, order, result, skipThisOrder, addNewOrd
 		print ("[Landmine explode order]");
 		-- local modDataContent = split (order.ModData, "|");
 		-- local intTargetTerritoryID = modDataContent[2]; --2nd component of ModData is the target territory ID
-		local event = WL.GameOrderCustom.Create (order.PlayerID, "Landmine explode prep; " .. getPlayerName (game, order.PlayerID).. " triggers a landmine on " ..game.Map.Territories [order.To].Name, "ExplodeOrder-Landmine|".. order.To)
+		local intCurrentOwner = game.ServerGame.LatestTurnStanding.Territories [order.To].OwnerPlayerID; --current owner of terr before attack that triggers the landmine; only activate the landmine if the terr ownership changes, do not trigger for a failed or canceled attack
+		local event = WL.GameOrderCustom.Create (order.PlayerID, "Landmine explode prep; " .. getPlayerName (game, order.PlayerID).. " triggers a landmine on " ..game.Map.Territories [order.To].Name, "ExplodeOrder-Landmine|" ..order.To.. "|" ..tostring (intCurrentOwner));
 		event.Icon = strLandmineOrderFilename;
 		addNewOrder (event, true);
 		-- explode_Landmine (game, order, addNewOrder, order.To);
@@ -64,9 +65,15 @@ function Server_AdvanceTurn_Order (game, order, result, skipThisOrder, addNewOrd
 		print ("[Landmine explode] " ..tostring (order.Payload));
 		local modDataContent = split (order.Payload, "|");
 		local intTargetTerritoryID = tonumber (modDataContent[2]); --2nd component of ModData is the target territory ID
-		--skip the trigger order
+		local intFormerOwner = tonumber (modDataContent[3]); --3rd component of ModData is the current owner ID
+		local intNewOwner = game.ServerGame.LatestTurnStanding.Territories [intTargetTerritoryID].OwnerPlayerID; --current owner of terr before attack that triggers the landmine; only activate the landmine if the terr ownership changes, do not trigger for a failed or canceled attack
+		--only activate the landmine if the terr ownership changes, do not trigger for a failed or canceled attack
+
+		--skip the trigger order, players should never see this
 		skipThisOrder (WL.ModOrderControl.SkipAndSupressSkippedMessage); --skip this custom game order, it's just a trigger for the real card that makes it properly blockable by Card Block
-		explode_Landmine (game, order, addNewOrder, intTargetTerritoryID);
+
+		--if the terr was captured by a player, trigger the landmine; if not, do nothing, the triggering attack is a failed or canceled attack and requires no follow up action
+		if (intFormerOwner ~= intNewOwner) then explode_Landmine (game, order, addNewOrder, intTargetTerritoryID); end
 	end
 end
 
