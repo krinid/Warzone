@@ -8,7 +8,23 @@
 function Server_StartGame (game, standing)
 	--do some Mod Helper functionality here
 	local intGameStyle = Mod.Settings.SimpleConfig or 1; --default to game style 1
-	if (intGameStyle == 100) then
+	if (intGameStyle == 1) then
+		local playerReceivedSUalready = {};
+		for terrID,v in pairs (standing.Territories) do
+			if (v.OwnerPlayerID > 0 and playerReceivedSUalready [v.OwnerPlayerID] == nil) then
+				playerReceivedSUalready [v.OwnerPlayerID] = true;
+				build_specialUnit_StartGame (game, standing, terrID, v.OwnerPlayerID, "Worker", "hammer.png", 3, 3, nil, nil, 3, 3, nil, 3417, true, true, true, true, false, "game start time auto-created Worker", true);
+			end
+		end
+	elseif (intGameStyle == 2) then
+		local playerReceivedSUalready = {};
+		for terrID,v in pairs (standing.Territories) do
+			if (v.OwnerPlayerID > 0 and playerReceivedSUalready [v.OwnerPlayerID] == nil) then
+				playerReceivedSUalready [v.OwnerPlayerID] = true;
+				build_specialUnit_StartGame (game, standing, terrID, v.OwnerPlayerID, "Recruiter", "drum.png", 3, 3, nil, nil, 3, 3, nil, 3416, true, true, true, true, false, "game start time auto-created Recruiter", true);
+			end
+		end
+	elseif (intGameStyle == 100) then
 		--create a bunch of SUs for each player
 		local playerReceivedSUalready = {};
 		for terrID,v in pairs (standing.Territories) do
@@ -26,8 +42,9 @@ function Server_StartGame (game, standing)
 				build_specialUnit_StartGame (game, standing, terrID, v.OwnerPlayerID, "Phantom", "phantom_clearback.png", 0, 0, nil, nil, 0, 0, 100, 9500, true, true, true, true, false, "Super Phantom", true);
 			end
 		end
-	elseif (Mod.Settings.SimpleConfig ~= nil and Mod.Settings.SimpleConfig == 1001) then
-		--troubleshooting for ContAtt v4 [Isle][Fog]
+	elseif (intGameStyle == 1001) then
+		--use in SP for troubleshooting; troubleshooting for ContAtt v4 [Isle][Fog]
+		--creates SUs on every terr
 		for terrID,v in pairs (standing.Territories) do
 			if (v.OwnerPlayerID == 1) then
 				-- build_specialUnit_StartGame (game, standing, terrID, v.OwnerPlayerID, "Tank", "Tank.png", 3, 3, nil, nil, 0, 0, 100, 3415, true, true, true, true, false, "Super Tank", true);
