@@ -1,6 +1,14 @@
+--SimpleConfig options
+-- 1 = create 1x Worker SU @ game start time; used in "Cites FTW"
+-- 2 = create 1x Recruiter SU @ game start time (not used currently; actually not implemented currently)
+-- 100 = Bomber's Paradise - create bunch of SUs @ game start time: 1x each of Super Worker, Super Recruiter, Super Tank, Super Phantom (each has 100 Health)
+-- 101 = Special Disaster Battle - create 1 Recruiter at start of T1~T5 on a random territory
+-- 1001 = create bunch of SUs @ game start time: AI1 (player ID 1) gets 1x Behemoth (200 Health), all other players (player IDs 2 and higher) get 2x Tank, 1 Behemoth (265 Health); used for SP testing
+
 function Server_StartGame (game, standing)
 	--do some Mod Helper functionality here
-	if (Mod.Settings.SimpleConfig ~= nil and Mod.Settings.SimpleConfig == 10) then
+	local intGameStyle = Mod.Settings.SimpleConfig or 1; --default to game style 1
+	if (intGameStyle == 100) then
 		--create a bunch of SUs for each player
 		local playerReceivedSUalready = {};
 		for terrID,v in pairs (standing.Territories) do
@@ -63,7 +71,7 @@ function build_specialUnit_StartGame (game, standing, targetTerritoryID, playerI
 		local armyObject = standing.Territories [targetTerritoryID].NumArmies;
 		if (armyObject == nil) then armyObject = {}; end
 		if (armyObject.SpecialUnits == nil) then armyObject.SpecialUnits = {}; end
-		local intNumArmies = (armyObject.NumArmies or 0) + 10;
+		local intNumArmies = (armyObject.NumArmies or 0); -- + 10;
 		local SUs = armyObject.SpecialUnits or {};
 		table.insert (SUs, specialUnit);
 		local newArmyObject = WL.Armies.Create (intNumArmies, SUs);

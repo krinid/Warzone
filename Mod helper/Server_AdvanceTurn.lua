@@ -1,3 +1,10 @@
+--SimpleConfig options
+-- 1 = create 1x Worker SU @ game start time; used in "Cites FTW"
+-- 2 = create 1x Recruiter SU @ game start time (not used currently; actually not implemented currently)
+-- 100 = Bomber's Paradise - create bunch of SUs @ game start time: 1x each of Super Worker, Super Recruiter, Super Tank, Super Phantom (each has 100 Health)
+-- 101 = Special Disaster Battle - create 1 Recruiter at start of T1~T5 on a random territory
+-- 1001 = create bunch of SUs @ game start time: AI1 (player ID 1) gets 1x Behemoth (200 Health), all other players (player IDs 2 and higher) get 2x Tank, 1 Behemoth (265 Health); used for SP testing
+
 ---Server_AdvanceTurn_End hook
 ---@param game GameServerHook
 ---@param addOrder fun(order: GameOrder) # Adds a game order, will be processed before any of the rest of the orders
@@ -21,15 +28,11 @@ end
 function Server_AdvanceTurn_Start (game, addNewOrder)
 
 	local intGameStyle = Mod.Settings.SimpleConfig or 1; --default to game style 1
-	--game styles:
-	--1: create 1 new Worker SU on the 1st territory found for each player on T1 (used for 'Workers FTW' mod where Workers are only form of income)
-	--2: create 1 new Recruiter SU on the 1st territory found for each player on T1~T5 (used for 'Special Disaster Battle' mod where Recruiters are only form of income)
-	--3: tbd
 
 	--game ID 44004985 is Special Disaster Battle v2, set it to use game style 2; game ID 3004 is an SP test game
 	--anything else uses default of game style 1 at this point (used in the mod tourney framework)
 	if (game.Game.ID == 44004985 or game.Game.ID == 3007 or game.Game.ID == 3009) then
-		intGameStyle = 2;
+		-- intGameStyle = 2;
 
 		-- local intPestilenceCardID = getCardID ("Pestilence", game);
 		--discard any Pestilence cards b/c they were accidentally given out each turn! oof ... and they're super strong
@@ -50,13 +53,15 @@ function Server_AdvanceTurn_Start (game, addNewOrder)
 	local intNumWorkersToCreateEachTurn = 0; --# of Worker SUs to create each turn
 	local intNumRecruitersToCreateEachTurn = 0; --# of Recruiter SUs to create each turn
 
-	if (intGameStyle == 1) then
-		intNumTurnsToHelp = 5;
-		-- intNumWorkersToCreateEachTurn = 1;
-		intNumWorkersToCreateEachTurn = 4;
-	elseif (intGameStyle == 2) then
+	--game style 1, 2, 100 - actions taken in Server_StartGame - nothing required here
+	--game style 101 - create 1x Recruiter for turns T1~T5
+	if (intGameStyle == 101) then
 		intNumTurnsToHelp = 5;
 		intNumRecruitersToCreateEachTurn = 1;
+	-- elseif (intGameStyle == 2) then
+	-- 	intNumTurnsToHelp = 5;
+	-- 	-- intNumWorkersToCreateEachTurn = 1;
+	-- 	intNumWorkersToCreateEachTurn = 4;
 	end
 
 	-- if (game.Game.TurnNumber >=6) then return; end --only create SUs on T1~T5   <--- used for 'Special Disaster Battle' (with Recruiters as only form of income)

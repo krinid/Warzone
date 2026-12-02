@@ -1,8 +1,22 @@
-function Client_PresentConfigureUI(rootParent)
-	UI.CreateLabel (rootParent).SetText ("[SIMPLE CONFIG]").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left);
+--SimpleConfig options
+-- 1 = create 1x Worker SU @ game start time; used in "Cites FTW"
+-- 2 = create 1x Recruiter SU @ game start time (not used currently; actually not implemented currently)
+-- 100 = Bomber's Paradise - create bunch of SUs @ game start time: 1x each of Super Worker, Super Recruiter, Super Tank, Super Phantom (each has 100 Health)
+-- 101 = Special Disaster Battle - create 1 Recruiter at start of T1~T5 on a random territory
+-- 1001 = create bunch of SUs @ game start time: AI1 (player ID 1) gets 1x Behemoth (200 Health), all other players (player IDs 2 and higher) get 2x Tank, 1 Behemoth (265 Health); used for SP testing
 
-	local horzSimpleConfig = UI.CreateHorizontalLayoutGroup (rootParent);
-    NIFsimpleConfig = UI.CreateNumberInputField (horzSimpleConfig).SetSliderMinValue (1).SetSliderMaxValue (10).SetWholeNumbers (true).SetValue (Mod.Settings.SimpleConfig or 1);
+function Client_PresentConfigureUI(rootParent)
+
+	local horzSimpleConfig = UI.CreateHorizontalLayoutGroup (rootParent).SetFlexibleWidth (1);
+	UI.CreateLabel (horzSimpleConfig).SetText ("SimpleConfig variant: ").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left);
+    NIFsimpleConfig = UI.CreateNumberInputField (horzSimpleConfig).SetSliderMinValue (1).SetSliderMaxValue (10).SetWholeNumbers (true).SetValue (Mod.Settings.SimpleConfig or 1).SetFlexibleWidth (1);
+
+	UI.CreateLabel (rootParent).SetText ("\nSimpleConfig Options:").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left).SetColor ("#FFFF00");
+	UI.CreateLabel (rootParent).SetText ("• 1 = create 1x Worker SU @ game start time; used in template 'Cites FTW'").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left);
+	UI.CreateLabel (rootParent).SetText ("• 2 = create 1x Recruiter SU @ game start time (not used currently; actually not implemented currently)").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left);
+	UI.CreateLabel (rootParent).SetText ("• 100 = Bomber's Paradise - create bunch of SUs @ game start time: 1x each of Super Worker, Super Recruiter, Super Tank, Super Phantom (each has 100 Health)").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left);
+	UI.CreateLabel (rootParent).SetText ("• 101 = Special Disaster Battle - create 1 Recruiter at start of T1~T5 on a random territory").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left);
+	UI.CreateLabel (rootParent).SetText ("• 1001 = create bunch of SUs @ game start time: AI1 (player ID 1) gets 1x Behemoth (200 Health), all other players (player IDs 2 and higher) get 2x Tank, 1 Behemoth (265 Health); used for SP testing").SetFlexibleWidth (1).SetAlignment (WL.TextAlignmentOptions.Left);
 
 	-- local horz = UI.CreateHorizontalLayoutGroup (rootParent);
 	-- -- UI.CreateLabel (horz).SetText ("text here").SetPreferredWidth(290);
