@@ -9,7 +9,7 @@ function Client_PresentSettingsUI (rootParent)
 	local intGameStyle = Mod.Settings.SimpleConfig or 1; --default to game style 1 if not configured; in future other config styles beyond 'simple config' may be added but currently that's all there is
 
 	--show a message to players indicating what the mod does (how it 'helps')
-	UI.CreateLabel (rootParent).SetText ("Running in Simple Config mode, variant " ..tostring (Mod.Settings.SimpleConfig));
+	UI.CreateLabel (rootParent).SetText ("Running in Simple Config mode, variant " ..tostring (intGameStyle) .. tostring (Mod.Settings.SimpleConfig == nil and " (default from nil)" or ""));
 	if (tonumber (intGameStyle) == 1) then
 		UI.CreateLabel (rootParent).SetText("\nWhen game starts, each player will receive the following Special Units on a random territory:\n• 1x Worker");
 	elseif (tonumber (intGameStyle) == 2) then
