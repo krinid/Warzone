@@ -7,7 +7,7 @@ function LatestStanding(game)
 end
 
 --Writes a message into a player's data.  Their client will show it the next time it refreshes, and then acknowledge it so we can remove it.
-function AlertPlayer(playerID, message)
+function AlertPlayer (playerID, message)
 	local playerData = Mod.PlayerGameData;
 	if (playerData[playerID] == nil) then
 		playerData[playerID] = {};
@@ -24,24 +24,48 @@ function AlertPlayer(playerID, message)
 end
 
 --Alerts everyone in the list, other than exceptPlayerIDOpt who we skip since they're the one who just acted.
-function AlertPlayers(playerIDs, message, exceptPlayerIDOpt)
-	for _,pid in pairs(playerIDs) do
+function AlertPlayers (playerIDs, message, exceptPlayerIDOpt)
+	for _,pid in pairs (playerIDs) do
 		if (pid ~= exceptPlayerIDOpt) then
-			AlertPlayer(pid, message);
+			AlertPlayer (pid, message);
 		end
 	end
 end
 
+function WriteRequestToPlayerData_Modded (request)
+
+    local playerData = Mod.PlayerGameData;
+
+    for _,pid in pairs (request.PlayerIDs) do
+        if (playerData[pid] == nil) then playerData[pid] = {}; end
+
+        local requests = filter (playerData[pid].PendingTeamRequests or {}, function(r) return r.ID ~= request.ID; end);
+        table.insert(requests, request);
+        playerData[pid].PendingTeamRequests = requests;
+
+        local cnt = 0;
+        for k,v in pairs(playerData[pid].PendingTeamRequests or {}) do
+            cnt = cnt + 1;
+            print("[WRITE REQUEST] pid=" .. tostring(pid) .. " requestID=" .. tostring(v.ID));
+        end
+
+        print("[WRITE REQUEST] Player " .. tostring(pid) .. " now has " .. tostring(cnt) .. " pending requests");
+    end
+
+    Mod.PlayerGameData = playerData;
+
+end
+
 --Gives everyone in the request a copy of it so their client knows what to show.  Called again on each acceptance so clients can see who's accepted so far.
-function WriteRequestToPlayerData(request)
+function WriteRequestToPlayerData (request)
 	local playerData = Mod.PlayerGameData;
 
 	for _,pid in pairs(request.PlayerIDs) do
-		if (playerData[pid] == nil) then
-			playerData[pid] = {};
-		end
+		local cnt = count (playerData[pid].PendingTeamRequests or {});
+		print("[WRITE REQUEST] Player " .. tostring(pid) .. " now has " .. tostring(cnt) .. " pending requests");
 
-		local requests = filter(playerData[pid].PendingTeamRequests or {}, function(r) return r.ID ~= request.ID; end);
+		if (playerData[pid] == nil) then playerData[pid] = {}; end
+		local requests = filter (playerData[pid].PendingTeamRequests or {}, function(r) return r.ID ~= request.ID; end);
 		table.insert(requests, request);
 		playerData[pid].PendingTeamRequests = requests;
 	end
@@ -68,7 +92,7 @@ end
 function SaveRequest(request)
 	local priv = Mod.PrivateGameData;
 	if (priv.PendingTeamRequest == nil) then priv.PendingTeamRequest = {}; end;
-	priv.PendingTeamRequest[request.ID] = request;
+	priv.PendingTeamRequest [request.ID] = request;
 	Mod.PrivateGameData = priv;
 end
 

@@ -7,19 +7,21 @@ function Server_GameCustomMessage (game, playerID, payload, setReturnTable)
 end
 
 function process_TeamChanges (game, playerID, payload, setReturnTable)
-	if (payload.Message == 'ProposeTeamChange') then
-		ProposeTeamChange (game, playerID, payload, setReturnTable);
-	elseif (payload.Message == 'DeclineTeamChange') then
-		DeclineTeamChange (game, playerID, payload, setReturnTable);
-	elseif (payload.Message == 'AcceptTeamChange') then
-		AcceptTeamChange (game, playerID, payload, setReturnTable);
-	elseif (payload.Message == 'Unteam') then
+	if (payload.Message == 'Propose New Team' or payload.Message == 'ProposeTeamChange') then
+		ProposeNewTeam (game, playerID, payload, setReturnTable);
+	elseif (payload.Message == 'Decline New Team' or payload.Message == 'DeclineTeamChange') then
+		DeclineNewTeam (game, playerID, payload, setReturnTable);
+	elseif (payload.Message == 'Accept New Team' or payload.Message == 'AcceptTeamChange') then
+		AcceptNewTeam (game, playerID, payload, setReturnTable);
+	elseif (payload.Message == 'Invite Players To Team') then
+		InvitePlayersToTeam (game, playerID, payload, setReturnTable);
+	elseif (payload.Message == 'Leave Team' or payload.Message == 'Unteam') then
 		Unteam (game, playerID, payload, setReturnTable);
 	elseif (payload.Message == 'AckAlerts') then
 		AckAlerts (game, playerID, payload, setReturnTable);
 	-- elseif (payload.Message == 'SendAlert') then
 	-- 	AlertPlayers (payload.playerIDs, payload.AlertContent); --send payload.message to all users in player.playerIDs
-	elseif (payload.Message == 'UpdateRPdata') then
+	elseif (payload.Message == 'Update RP data' or payload.Message == 'UpdateRPdata') then
 		updateRPdata (game, playerID, payload, setReturnTable);
 	end
 end
@@ -46,13 +48,15 @@ function updateRPdata (game, playerID, payload, setReturnTable)
 	setReturnTable ({ publicGameData });
 end
 
---Asks everyone named to form a team together.  Nothing happens until they've all accepted.
-function ProposeTeamChange (game, playerID, payload, setReturnTable)
+--query all selected players to join a team together, nothing happens unless all players accept
+function ProposeNewTeam (game, playerID, payload, setReturnTable)
+	print ("[PROPOSE NEW TEAM] [START] proposed by " ..playerID);
 	local playerIDs = payload.PlayerIDs or {};
 
 	if (not contains (playerIDs, playerID)) then
 		error ("You can't propose a team that you're not a part of");
 	end
+
 	--A team of just yourself is the same thing as leaving the team you're on, so send Unteam instead.
 	if (count (playerIDs) < 2) then
 		error ("A team needs at least two players");
@@ -60,8 +64,9 @@ function ProposeTeamChange (game, playerID, payload, setReturnTable)
 
 	local seen = {};
 	for _,pid in pairs (playerIDs) do
+		print ("TEAM MEMBER: "..pid);
 		if (seen [pid]) then
-			error("The same player was named twice in the proposed team");
+			error ("The same player was named twice in the proposed team");
 		end
 		seen [pid] = true;
 
@@ -89,15 +94,21 @@ function ProposeTeamChange (game, playerID, payload, setReturnTable)
 	if (game.Settings.SinglePlayer) then
 		for _,pid in pairs (playerIDs) do
 			if (game.Game.Players [pid].IsAIOrHumanTurnedIntoAI) then
-				request.Accepted [pid] = true;
+				-- request.Accepted [pid] = true;
 			end
 		end
 	end
 
+	print("[PROPOSE NEW TEAM] About to save request");
+	print("[PROPOSE NEW TEAM] ProposerID=" .. tostring(playerID));
+	print("[PROPOSE NEW TEAM] RequestID=" .. tostring(request.ID));
+
+	for _,pid in pairs(request.PlayerIDs) do print("[PROPOSE NEW TEAM] Player=" .. tostring(pid)); end
 	SaveRequest (request);
 	WriteRequestToPlayerData (request);
+	print("[PROPOSE NEW TEAM] Request written to player data");
 
-	AlertPlayers (playerIDs, PlayerName(game, playerID) .. ' has proposed a team with members ' .. PlayerNames (game, playerIDs) .. '. Access Game/Diplo Teams mod menu to accept or decline it the proposal', playerID);
+	AlertPlayers (playerIDs, PlayerName (game, playerID) .. ' has proposed a team with members ' .. PlayerNames (game, playerIDs) .. '. Access Game/Diplo Teams mod menu to accept or decline it the proposal', playerID);
 
 	--Everyone may have accepted already if we auto-accepted for AIs above.
 	if (HasAcceptedAll (request)) then
@@ -106,10 +117,11 @@ function ProposeTeamChange (game, playerID, payload, setReturnTable)
 	else
 		setReturnTable ({ ID = request.ID, Complete = false });
 	end
+	print ("[PROPOSE NEW TEAM] [END]");
 end
 
 --Turns down a proposal, which cancels it for everyone.
-function DeclineTeamChange (game, playerID, payload, setReturnTable)
+function DeclineNewTeam (game, playerID, payload, setReturnTable)
 	local request = GetRequest (payload.ID);
 	if (request == nil) then
 		setReturnTable ({ Error = "That team change is no longer pending" });
@@ -121,13 +133,13 @@ function DeclineTeamChange (game, playerID, payload, setReturnTable)
 
 	DeleteRequest (request);
 
-	AlertPlayers(request.PlayerIDs, PlayerName (game, playerID) .. ' declined the proposed team of ' .. PlayerNames (game, request.PlayerIDs), playerID);
+	AlertPlayers (request.PlayerIDs, PlayerName (game, playerID) .. ' declined the proposed team of ' .. PlayerNames (game, request.PlayerIDs), playerID);
 
 	setReturnTable ({ Declined = true });
 end
 
 --Agrees to a proposal.  Once everyone named in it has accepted, the team change gets queued up for the turn advance.
-function AcceptTeamChange (game, playerID, payload, setReturnTable)
+function AcceptNewTeam (game, playerID, payload, setReturnTable)
 	local request = GetRequest (payload.ID);
 	if (request == nil) then
 		setReturnTable ({ Error = "That team change is no longer pending" });
@@ -157,7 +169,94 @@ function AcceptTeamChange (game, playerID, payload, setReturnTable)
 	setReturnTable ({ Complete = complete });
 end
 
---Leaves the team you're on, without needing anyone's agreement.
+--sends out individual invites to each player invited to the team, each can Accept/Decline individually
+function InvitePlayersToTeam (game, playerID, payload, setReturnTable)
+	local playerIDs = payload.PlayerIDs or {};
+	-- error ("ERROR testing what this does");
+	-- UI.Alert ("ALERT testing this too");
+	-- print ("PRINT testing this last");
+
+	-- if (not contains (playerIDs, playerID)) then
+	-- 	error ("You can't propose a team that you're not a part of");
+	-- end
+	--A team of just yourself is the same thing as leaving the team you're on, so send Unteam instead.
+	-- if (count (playerIDs) < 2) then
+	-- 	error ("A team needs at least two players");
+	-- end
+
+	--loop through list of players, invite each player individually
+	local seen = {};
+	for _,pid in pairs (playerIDs) do
+		if (seen [pid]) then
+			error ("The same player was named twice in the proposed team");
+		end
+		seen [pid] = true;
+
+		local gp = game.Game.Players [pid];
+		if (gp == nil or gp.State ~= WL.GamePlayerState.Playing) then
+			error ("You can't invite a player who isn't playing");
+		end
+
+		--invited player must be free of queued-up team changes, otherwise this proposal could never be executed
+		local conflict = FindConflict (game, playerIDs);
+		if (conflict ~= nil) then
+			setReturnTable ({ Error = conflict });
+			return;
+		end
+
+		-- local newTeamMembers = getTeamMembers (game, payload.TeamID, game.LatestStanding); --add all existing team members to the list of players who will form the new team
+		-- table.insert (newTeamMembers, pid); --add the invited player to the list of players who will form the new team
+		local request = {};
+		request.ID = NewGuid();
+		request.ProposerID = playerID;
+		request.InvitedPlayerID = pid;
+		request.PlayerIDs = {pid};
+		request.Accepted = false;
+		-- request.Accepted [playerID] = true; --proposing it counts as accepting it
+
+		--in SP, make AIs accept immediately; in MP, players can't invite AIs (or can they?)
+		if (game.Settings.SinglePlayer) then
+			for _,pid in pairs (playerIDs) do
+				if (game.Game.Players [pid].IsAIOrHumanTurnedIntoAI) then request.Accepted = true; end
+			end
+		end
+
+		SaveRequest (request);
+		WriteRequestToPlayerData (request);
+		AlertPlayers (request.PlayerIDs, PlayerName(game, playerID) .. ' has invited you to their team X', playerID);
+
+		--if AI in SP, the request will have been auto-accepted above
+		if (request.Accepted == true) then
+			playerInviteAccepted (game, request, playerID, pid);
+			setReturnTable ({ ID = request.ID, Complete = true });
+		else
+			setReturnTable ({ ID = request.ID, Complete = false });
+		end
+	end
+
+end
+
+--invited player has accepted the invitation, queue the team change up for the turn advance and announce it to all players
+function playerInviteAccepted (game, request, lastPlayerToActID, invitedPlayerID)
+	--create a new team consisting of all the players on the current team + the invited player
+	--all cards and card pieces belonging to the players of the current team will be carried over to the new team, and invited player may bring new cards to the team as well
+	RecordTeamChange (request.PlayerIDs, NewTeamID (game));
+	DeleteRequest (request);
+
+	local strTeamMemberNames = PlayerNames (game, request.PlayerIDs);
+	-- AlertPlayers (request.PlayerIDs, 'The team of ' ..strTeamMemberNames.. ' has been accepted by all team members, and will take effect when the turn advances', lastPlayerToActID);
+	AlertPlayers ({request.PlayerID}, strTeamMemberNames.. " has accepted your invitation to join your team, and will take effect when the turn advances", nil);
+	AlertPlayers ({request.InvitedPlayer}, "You have accepted " .. PlayerName (game, request.PlayerID) .. "'s invitation to join their team, and will take effect when the turn advances", nil);
+
+	--queue announcement to be shown in order list @ start of turn
+	local publicGameData = Mod.PublicGameData;
+	if (publicGameData.Announcements == nil) then publicGameData.Announcements = {}; end
+	local eventDetails = {playerID = WL.PlayerID.Neutral, message = strTeamMemberNames.. " has accepted an invitation to join " ..PlayerName (game, request.PlayerID).. "'s team", visibility = nil};
+	table.insert (publicGameData.Announcements, eventDetails);
+	Mod.PublicGameData = publicGameData;
+end
+
+--leaves the team a given player is on, without needing anyone's consent
 function Unteam (game, playerID, payload, setReturnTable)
 	local team = TeamOfPlayer (game, playerID, LatestStanding (game));
 	if (team == NoTeam) then
@@ -220,23 +319,43 @@ function AckAlerts (game, playerID, payload, setReturnTable)
 	setReturnTable ({ Acknowledged = true });
 end
 
+function simulateTeamProposal_GOOD (game, playerID, payload, setReturnTable)
+    local request = {};
+    request.ID = NewGuid();
+    request.ProposerID = 1;
+    request.PlayerIDs = {1, playerID};
+    request.Accepted = {};
+    request.Accepted[1] = true;
+
+    SaveRequest(request);
+    WriteRequestToPlayerData(request);
+    AlertPlayer(playerID, PlayerName(game, 1) .. " has proposed a team with you");
+    setReturnTable({Message = "Team proposal created"});
+end
+
+function simulateTeamProposal (game, playerID, payload, setReturnTable)
+    print ("[SIMULATE TEAM PROPOSAL] [START] simulation started " .. playerID .. ", team to be proposed by " .. payload.SendingPlayerID);
+
+    local newPayload = {};
+    newPayload.Message = "Propose New Team";
+    newPayload.PlayerIDs = payload.PlayerIDs;
+
+    for k,v in pairs (newPayload.PlayerIDs) do print ("TEAM MEMBER: " .. k .. "," .. v); end
+
+    ProposeNewTeam (game, payload.SendingPlayerID, newPayload, setReturnTable);
+    print ("[SIMULATE TEAM PROPOSAL] [END]");
+end
+
 function process_WarPeaceChanges (game, playerID, payload, setReturnTable)
-	--playerID is the player that sent the event, eg: that is Offering/Accepting/Declining Peace, Declaring War, etc
+	--playerID is the player that sent the event to this hook, ie: the player that is Offering/Accepting/Declining Peace, Declaring War, etc
 	local publicGameData = Mod.PublicGameData;
 	local playerGameData = Mod.PlayerGameData;
 	local rg = {};
 	if (payload.Message == "Simulate War Declaration") then
 		--nothing required here, all activity occurs in Client_PresentMenuUI.lua
 	elseif (payload.Message == "Simulate Team Proposal") then
-		print ("[SIMULATE TEAM PROPOSAL] [START]");
-		local newPayload = {};
-		newPayload.Message = 'ProposeTeamChange';
-		newPayload.PlayerIDs = payload.PlayerIDs;
-		ProposeTeamChange (game, payload.SendingPlayerID, newPayload, setReturnTable);
-		rg.Message = PlayerName(game, playerID) .. " has proposed a team with members " .. PlayerNames (game, newPayload.PlayerIDs) .. ". Accept or Decline the proposal from the Diplo Teams mod menu from the Game button";
-		AlertPlayer (playerID, PlayerName(game, playerID) .. " has proposed a team with members " .. PlayerNames (game, newPayload.PlayerIDs) .. ". Accept or Decline the proposal from the Diplo Teams mod menu from the Game button");
-		setReturnTable (rg);
-		print ("[SIMULATE TEAM PROPOSAL] [END]");
+		simulateTeamProposal (game, playerID, payload, setReturnTable);
+		playerGameData = Mod.PlayerGameData; --reload playerGameData b/c it gets updated in simulateTeamProposal (actually in WriteRequestToPlayerData from serverUtilities.lua)
 	elseif (payload.Message == "Simulate Peace Offer") then
 		print ("[SIMULATE PEACE OFFER] [START]");
 		local target = tonumber (payload.TargetPlayerID);
@@ -249,7 +368,7 @@ function process_WarPeaceChanges (game, playerID, payload, setReturnTable)
 		rg.Message = "Peace Offer";
 		setReturnTable (rg);
 		print ("[SIMULATE PEACE OFFER] [END]");
-	elseif (payload.Message == "Peace") then
+	elseif (payload.Message == "Offer Peace") then
 		local targetPlayerID = tonumber (payload.TargetPlayerID);
 		if (true or game.ServerGame.Game.Players [targetPlayerID].IsAIOrHumanTurnedIntoAI == false) then
 			if (playerGameData [targetPlayerID].PeaceOffers [playerID] ~= nil)then
@@ -262,12 +381,12 @@ function process_WarPeaceChanges (game, playerID, payload, setReturnTable)
 				playerGameData [playerID].PeaceOffers [targetPlayerID] = {};
 				playerGameData [playerID].PeaceOffers [targetPlayerID].OfferedBy = playerID;
 				playerGameData [playerID].PeaceOffers [targetPlayerID].OfferedInTurn = game.Game.NumberOfTurns;
-				rg.Message = "Peace Offer has been sent to player (" ..PlayerName (game, targetPlayerID).. ")";
+				rg.Message = "Peace Offer (NAP) has been sent to player (" ..PlayerName (game, targetPlayerID).. ")";
 				setReturnTable (rg);
 
 				--send Alert to player, preserve PlayerGameData b/c AlertPlayer changes it also so need to save it, let AlertPlayer make changes, then recapture the changes AlertPlayer made
 				Mod.PlayerGameData = playerGameData;
-				AlertPlayer (playerID, "Peace Offer has been sent to player (" ..PlayerName (game, targetPlayerID).. ")");
+				AlertPlayer (playerID, "Peace Offer (NAP) has been sent to player (" ..PlayerName (game, targetPlayerID).. ")");
 				playerGameData = Mod.PlayerGameData;
 			end
 		else
@@ -290,12 +409,12 @@ function process_WarPeaceChanges (game, playerID, payload, setReturnTable)
 				end
 			end
 			publicGameData.War [playerID] = remainingwar;
-			rg.Message = "Peace Offer has been accepted by the AI player (" ..PlayerName (game, targetPlayerID).. ")";
+			rg.Message = "Peace Offer (NAP) has been accepted by the AI player (" ..PlayerName (game, targetPlayerID).. ")";
 
 			--send noticed back to player than offered peace that it was accepted
 			--send Alert to player, preserve PlayerGameData b/c AlertPlayer changes it also so need to save it, let AlertPlayer make changes, then recapture the changes AlertPlayer made
 			Mod.PlayerGameData = playerGameData;
-			AlertPlayer (playerID, "Peace Offer sent to '" ..PlayerName (game, targetPlayerID).."' has been accepted, you are now in NAP");
+			AlertPlayer (playerID, "Peace Offer (NAP) sent to '" ..PlayerName (game, targetPlayerID).."' has been accepted, you are now in NAP");
 			playerGameData = Mod.PlayerGameData;
 
 			--queue announcement to be shown in order list @ start of turn

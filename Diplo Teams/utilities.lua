@@ -95,6 +95,19 @@ function TeamOfPlayer (game, playerID, standing)
 	return game.Game.PlayerTeam (playerID, standing);
 end
 
+--return table of all players on a given team
+function getTeamMembers (game, teamID, standing)
+	local teamMembers = {};
+	if (teamID == NoTeam) then return {}; end;
+
+	for _,player in pairs (game.Game.Players) do
+		if (TeamOfPlayer (game, player.ID, standing) == teamID) then
+			table.insert (teamMembers, player.ID);
+		end
+	end
+	return teamMembers;
+end
+
 --Everyone still playing that shares the given player's team, not counting the player themselves.  Returns an empty list if they're not on a team.
 function TeammatesOf (game, playerID, standing)
 	local team = TeamOfPlayer (game, playerID, standing);

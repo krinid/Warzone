@@ -26,7 +26,8 @@ end
 function Server_AdvanceTurn_End(game, addNewOrder)
 	addNewOrder (WL.GameOrderEvent.Create (WL.PlayerID.Neutral, "Poison|ApplyRecurringPoisonDamage|TurnEnd"));
 	-- execute_Recurring_Poison_Damage (game, addNewOrder);
-	expire_Poison (game, addNewOrder);
+	addNewOrder (WL.GameOrderEvent.Create (WL.PlayerID.Neutral, "Poison|ExpirePoison|TurnEnd"));
+	-- expire_Poison (game, addNewOrder);
 end
 
 --Server_AdvanceTurn_Order
@@ -77,14 +78,22 @@ function Server_AdvanceTurn_Order (game, order, orderResult, skipThisOrder, addN
 			addNewOrder (event, true);
 		end
 	elseif (order.proxyType == 'GameOrderEvent') then
+		--check for Poison Expiry or Poison recurring damage event orders
+
 		--check if this is a Poison recurring damage event order, and if so, apply the damage accordingly, 50% @ start of turn, 50% @ end of turn (in addition to the 100% when the poison hits)
 		local modDataContent = split (order.Message, "|");
 		if (modDataContent [1] == strPoisonNameText and modDataContent [2] == "ApplyRecurringPoisonDamage") then
 			execute_Recurring_Poison_Damage (game, addNewOrder);
 			skipThisOrder (WL.ModOrderControl.SkipAndSupressSkippedMessage); --don't display this trigger custom order to players
 			-- if (Mod.Settings.PoisonDuration ~= -1) then expire_Poison (game, addNewOrder); end --if duration is set to -1, then it's permanent and doesn't expire, so skip everything, just return
+		--check for poison expiry order
+		elseif (modDataContent [1] == strPoisonNameText and modDataContent [2] == "ExpirePoison") then
+			expire_Poison (game, addNewOrder);
+			skipThisOrder (WL.ModOrderControl.SkipAndSupressSkippedMessage); --don't display this trigger custom order to players
+			-- if (Mod.Settings.PoisonDuration ~= -1) then expire_Poison (game, addNewOrder); end --if duration is set to -1, then it's permanent and doesn't expire, so skip everything, just return
 		end
-	--GameOrderReceiveCard, GameOrderStateTransition, and ActiveCardWoreOff
+
+	--testing for GameOrderReceiveCard, GameOrderStateTransition, and ActiveCardWoreOff
 	elseif (order.proxyType == 'GameOrderStateTransition') then
 		print ("[NEW ORDER TYPE] [GameOrderStateTransition] player " ..order.PlayerID.. ", New state: " ..order.NewState.. "/" ..tostring (WL.GamePlayerState.ToString (order.NewState)).. ", TakingOverForAI " ..tostring (order.TakingOverForAI).. ", TurningIntoAI: " ..tostring (order.TurningIntoAI));
 		if (order.NewState == WL.GamePlayerState.Eliminated) then
@@ -130,8 +139,9 @@ function expire_Poison (game, addNewOrder)
 			local impactedTerritory_RemoveStructure = WL.TerritoryModification.Create (poisonRecord.targetTerritoryID);
 			local structures = game.ServerGame.LatestTurnStanding.Territories [poisonRecord.targetTerritoryID].Structures or {};
 			local strStructureName = strPoisonNameText;
-			structures [WL.StructureType.Custom (strStructureName)] = 0; --remove Poison structure
-			impactedTerritory_RemoveStructure.SetStructuresOpt = structures;
+			structures [WL.StructureType.Custom (strStructureName)] = -1; --remove 1 Poison structure
+			-- impactedTerritory_RemoveStructure.SetStructuresOpt = structures;
+			impactedTerritory_RemoveStructure.AddStructuresOpt = structures;
 			local event = WL.GameOrderEvent.Create (poisonRecord.cardPlayerID, strPoisonNameText.. " expires on " ..getTerritoryName (poisonRecord.targetTerritoryID, game), {}, {impactedTerritory_RemoveStructure});
 			event.JumpToActionSpotOpt = createJumpToLocationObject (game, poisonRecord.targetTerritoryID);
 			-- event.TerritoryAnnotationsOpt = {[targetTerritoryID] = WL.TerritoryAnnotation.Create (strPoisonNameText, 4, getColourInteger(50, 175, 0))}; --use Sickly Green for Poison

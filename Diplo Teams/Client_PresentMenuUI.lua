@@ -99,6 +99,19 @@ function ShowTeams (vert, game)
 end
 
 function showPendingTeamProposals (vert, game)
+	print("[CLIENT] Mod.PlayerGameData = " .. tostring(Mod.PlayerGameData ~= nil));
+
+	if (Mod.PlayerGameData ~= nil) then
+		print("[CLIENT] PendingTeamRequests = " .. tostring(Mod.PlayerGameData.PendingTeamRequests ~= nil));
+	end
+
+	local requests = Mod.PlayerGameData.PendingTeamRequests or {};
+
+	print("[CLIENT] Pending request count = " .. tostring(count(requests)));
+
+	local intNumRequests = count (requests);
+
+
 	local requests = Mod.PlayerGameData.PendingTeamRequests or {};
 	local intNumRequests = count (requests);
 
@@ -123,12 +136,20 @@ function showPendingTeamProposals (vert, game)
 	return (intNumRequests);
 end
 
-function CreateProposeDialog (rootParent, setMaxSize, setScrollable, game, close)
+function createProposeNewTeamDialog (rootParent, setMaxSize, setScrollable, game, close)
 	setMaxSize (600, 400);
 	ProposeRoot = rootParent;
 	ProposeClose = close;
 	SelectedPlayerIDs = {};
-	BuildProposeUI ();
+	BuildProposeNewTeamUI ();
+end
+
+function createInvitePlayersToTeamDialog (rootParent, setMaxSize, setScrollable, game, close)
+	setMaxSize (600, 400);
+	ProposeRoot = rootParent;
+	ProposeClose = close;
+	SelectedPlayerIDs = {};
+	BuildInvitePlayersToTeamUI ();
 end
 
 function getWZRPplayerName (game, playerID)
@@ -149,17 +170,19 @@ function getRPname (playerID)
 	end
 end
 
---Rebuilt from scratch every time the player adds or removes someone from the team they're putting together.
-function BuildProposeUI ()
-	if (ProposeVert ~= nil and not UI.IsDestroyed (ProposeVert)) then UI.Destroy(ProposeVert); end
+--display dialog to choose team players for a proposed team
+function BuildProposeNewTeamUI ()
+	--recreate the vert dialog each time a user is add/removed
+	if (ProposeVert ~= nil and not UI.IsDestroyed (ProposeVert)) then UI.Destroy (ProposeVert); end
 
-	ProposeVert = UI.CreateVerticalLayoutGroup(ProposeRoot).SetFlexibleWidth(1);
+	ProposeVert = UI.CreateVerticalLayoutGroup (ProposeRoot).SetFlexibleWidth (1);
 	UI.CreateLabel (ProposeVert).SetText ("[PROPOSE TEAM ALLIANCE]").SetColor (getColourCode ("main heading"));
-	UI.CreateLabel (ProposeVert).SetText("• Teams are full & proper War.App teams - you can see each other territories through fog, transfer/airlift units between team members, points for won games will be evenly shared among team members, etc");
+	UI.CreateLabel (ProposeVert).SetText ("• Teams are full & proper War.App teams - you can see each other territories through fog, transfer/airlift units between team members, points for won games will be evenly shared among team members, etc");
 	if (GameHasCards (Game.Settings)) then
-		UI.CreateLabel (ProposeVert).SetText("• When you join a team, your cards become property of the team");
-		UI.CreateLabel (ProposeVert).SetText("• If you leave a team, you forfeit all cards and card pieces, they stay behind on the team with your old teammates");
-		UI.CreateLabel (ProposeVert).SetText("• If you are already in a team and join a new team (even if it just adding a new player), this results in you leaving your current team, you forfeit all cards and card pieces, then join the new team and bring no cards or pieces with you to the new team");
+		UI.CreateLabel (ProposeVert).SetText ("• When you join a team, your cards become property of the team");
+		UI.CreateLabel (ProposeVert).SetText ("• If you leave a team, you forfeit all cards and card pieces, they stay behind on the team with your old teammates");
+		-- UI.CreateLabel (ProposeVert).SetText ("• If you are already in a team and join a new team (even if it just adding a new player), this results in you leaving your current team, you forfeit all cards and card pieces, then join the new team and bring no cards or pieces with you to the new team");
+		UI.CreateLabel (ProposeVert).SetText ("• If you invite a player who is already on another team, they will receive the invite but cannot accept until they leave their current team");
 	end
 
 	UI.CreateLabel(ProposeVert).SetText('\nChoose who to invite to form a Team Alliance. All members must accept for it to take effect');
@@ -174,21 +197,64 @@ function BuildProposeUI ()
 		UI.CreateLabel (row).SetText ('  • ' .. getWZRPplayerName (Game, playerID));
 		UI.CreateButton (row).SetText ('Remove').SetColor (getColourCode ("Button|Red")).SetOnClick (function()
 			SelectedPlayerIDs = filter (SelectedPlayerIDs, function (selected) return selected ~= playerID; end);
-			BuildProposeUI ();
+			BuildProposeNewTeamUI ();
 		end);
 	end
 
 	if (count (SelectedPlayerIDs) == 0) then
 		--A team of just yourself would be the same as leaving your team, so don't let them propose one.
-		UI.CreateLabel (ProposeVert).SetText('Add at least one other player before proposing');
+		UI.CreateLabel (ProposeVert).SetText ('You must add at least 1 player to propose a new team');
+		--&&& actually make it possible to just create a 1-player team to establish a base team to be able to invite players to; can establish RP name/terrs/etc
 	end
 
-	UI.CreateButton (ProposeVert).SetText ('Add player').SetOnClick (AddPlayerClicked).SetColor (getColourCode ("Button|Light Blue"));
-	UI.CreateButton (ProposeVert).SetText ('Propose team').SetInteractable (count (SelectedPlayerIDs) > 0).SetColor (getColourCode ("Button|Green")).SetOnClick (SubmitPropose);
-	AddPlayerClicked ();
+	UI.CreateButton (ProposeVert).SetText ('Add player').SetOnClick (AddPlayerClicked_ProposeNewTeam).SetColor (getColourCode ("Button|Light Blue"));
+	UI.CreateButton (ProposeVert).SetText ('Propose team').SetInteractable (count (SelectedPlayerIDs) > 0).SetColor (getColourCode ("Button|Green")).SetOnClick (submitNewTeamProposal);
+	AddPlayerClicked_ProposeNewTeam ();
 end
 
-function AddPlayerClicked ()
+--display dialog to choose team players for a proposed team
+function BuildInvitePlayersToTeamUI ()
+	--recreate the vert dialog each time a user is add/removed
+	if (ProposeVert ~= nil and not UI.IsDestroyed (ProposeVert)) then UI.Destroy (ProposeVert); end
+
+	ProposeVert = UI.CreateVerticalLayoutGroup (ProposeRoot).SetFlexibleWidth (1);
+	UI.CreateLabel (ProposeVert).SetText ("[INVITE PLAYERS TO EXISTING ALLIANCE]").SetColor (getColourCode ("main heading"));
+	UI.CreateLabel (ProposeVert).SetText ("• Teams are full & proper War.App teams - you can see each other territories through fog, transfer/airlift units between team members, points for won games will be evenly shared among team members, etc");
+	UI.CreateLabel (ProposeVert).SetText ("• This operation will invite new players to your existing team");
+	UI.CreateLabel (ProposeVert).SetText ("• If you invite a player who is already on another team, they will receive the invite but cannot accept until they leave their current team");
+	if (GameHasCards (Game.Settings)) then
+		UI.CreateLabel (ProposeVert).SetText ("• Your existing team remains intact, no cards or card pieces will be lost by existing team members");
+		UI.CreateLabel (ProposeVert).SetText ("• The players you're inviting may bring cards and/or card pieces with them into the team, but they may forfeit any cards or card pieces they currently have if they are leaving a team");
+	end
+
+	UI.CreateLabel(ProposeVert).SetText('\nChoose who to invite to your existing Team Alliance. Each invited player can Accept or Decline individually');
+
+	UI.CreateLabel (ProposeVert).SetText ('\nPlayer invite list:').SetColor (getColourCode ("sub-heading"));
+	-- UI.CreateLabel (ProposeVert).SetText ('  • ' .. PlayerName (Game, Game.Us.ID) .. ' (you)');
+	-- UI.CreateLabel (ProposeVert).SetText ('  • ' .. getWZRPplayerName (Game, Game.Us.ID) .. ' (you)');
+
+	for _,playerID in ipairs (SelectedPlayerIDs) do
+		local row = UI.CreateHorizontalLayoutGroup (ProposeVert);
+		-- UI.CreateLabel (row).SetText ('  • ' .. PlayerName (Game, playerID));
+		UI.CreateLabel (row).SetText ('  • ' .. getWZRPplayerName (Game, playerID));
+		UI.CreateButton (row).SetText ('Remove').SetColor (getColourCode ("Button|Red")).SetOnClick (function()
+			SelectedPlayerIDs = filter (SelectedPlayerIDs, function (selected) return selected ~= playerID; end);
+			-- SelectedPlayerIDs = filter (SelectedPlayerIDs, function (selected) print ("[invite check] " .. selected ", " .. TeamOfPlayer (Game, selected, Game.LatestStanding).. ", " .. tostring (TeamOfPlayer (Game, selected, Game.LatestStanding) == NoTeam)); return TeamOfPlayer (Game, selected, Game.LatestStanding) == NoTeam; end);
+			BuildInvitePlayersToTeamUI ();
+		end);
+	end
+
+	if (count (SelectedPlayerIDs) == 0) then
+		--A team of just yourself would be the same as leaving your team, so don't let them propose one.
+		UI.CreateLabel (ProposeVert).SetText('Add at least one other player before inviting');
+	end
+
+	UI.CreateButton (ProposeVert).SetText ('Add player').SetOnClick (AddPlayerClicked_InvitePlayers).SetColor (getColourCode ("Button|Light Blue"));
+	UI.CreateButton (ProposeVert).SetText ('Invite players').SetInteractable (count (SelectedPlayerIDs) > 0).SetColor (getColourCode ("Button|Green")).SetOnClick (submitPlayerInvitations);
+	AddPlayerClicked_InvitePlayers ();
+end
+
+function AddPlayerClicked_ProposeNewTeam ()
 	local players = filter (Game.Game.PlayingPlayers, IsPotentialTeammate);
 
 	if (count (players) == 0) then
@@ -197,16 +263,48 @@ function AddPlayerClicked ()
 	end
 
 	table.sort (players, function (a, b) return a.DisplayName (nil, false) < b.DisplayName (nil, false); end);
-	UI.PromptFromList ("Select a player to add to the team or click cancel to stop selecting players\n\nIf you're looking to create a Team with someone you're currently at war with, you need to Offer Peace (NAP) first", map (players, PlayerButton));
+	UI.PromptFromList ("Select a player to add to the team or click cancel to stop selecting players\n\nIf you're looking to create a Team with someone you're currently at war with, you need to Offer Peace (NAP) first", map (players, PlayerButton_ProposeNewTeam));
 end
 
---Determines if this is a player we can ask to join the team
+function AddPlayerClicked_InvitePlayers ()
+	local players = filter (Game.Game.PlayingPlayers, IsPotentialTeammate);
+
+	if (count (players) == 0) then
+		UI.Alert ("No players remain that can be added to the team");
+		return;
+	end
+
+	table.sort (players, function (a, b) return a.DisplayName (nil, false) < b.DisplayName (nil, false); end);
+	UI.PromptFromList ("Select a player to invite to the team or click cancel to stop selecting players\n\nIf you're looking to invite a player you're currently at war with, you need to Offer Peace (NAP) first", map (players, PlayerButton_InvitePlayers));
+end
+
+--determines if this is a player we can ask to join a new team; can only propose a new team to players who you are at peace with; if at war, must offer Peace (NAP) first, then propose a team after they accept the NAP
+-- function IsPotentialTeammate (player)
+-- 	if (player.ID == Game.Us.ID) then return false; end; --we're always on the team we propose
+
+-- 	if (contains (SelectedPlayerIDs, player.ID)) then return false; end; --already selected
+
+-- 	if (player.State ~= WL.GamePlayerState.Playing) then return false; end; --skip players who aren't alive anymore, or that declined the game.
+
+-- 	-- print ("CLIENT game check: ".. tostring (Game.ClientGame ~= nil));
+-- 	-- print ("SERVER game check: ".. tostring (Game.ServerGame ~= nil));
+-- 	-- print ("InWar check: ".. tostring (Game.Us.ID).. " vs " ..tostring (player.ID).. " == " ..tostring (InWar (Game.Us.ID, player.ID) == true));
+-- 	if (InWar (Game.Us.ID, player.ID) == true) then return false; end; --skip players where local player is already at war with -- must first arrange a NAP with them before can Team with them
+
+-- 	--An AI would never respond to a proposal, so don't allow naming one in multi-player. In single-player they accept automatically so the mod can be tried out.
+-- 	if (player.IsAIOrHumanTurnedIntoAI and not Game.Settings.SinglePlayer) then return false; end;
+
+-- 	return true;
+-- end
+
+--determines if this is a player we can ask to join the team
 function IsPotentialTeammate (player)
 	if (player.ID == Game.Us.ID) then return false; end; --we're always on the team we propose
-
-	if (contains (SelectedPlayerIDs, player.ID)) then return false; end; --already selected
-
-	if (player.State ~= WL.GamePlayerState.Playing) then return false; end; --skip players who aren't alive anymore, or that declined the game.
+	if (contains (SelectedPlayerIDs, player.ID)) then return false; end; --player already included in the proposed team, don't show again
+	if (player.State ~= WL.GamePlayerState.Playing) then return false; end; --skip players who aren't alive anymore, or that declined the game
+	if (atWarWithPlayer (player.ID, Game.Us.ID) == true) then return false; end; --skip players the local player is at war with; must establish NAP first
+	-- if (TeamOfPlayer (Game, player.ID, Game.LatestStanding) ~= NoTeam) then return false; end; --skip players who are already on another team; they must first leave that team
+	if (TeamOfPlayer (Game, player.ID, Game.LatestStanding) ~= NoTeam and TeamOfPlayer (Game, player.ID, Game.LatestStanding) == TeamOfPlayer (Game, Game.Us.ID, Game.LatestStanding)) then return false; end; --skip players who are already on another team; they must first leave that team
 
 	-- print ("CLIENT game check: ".. tostring (Game.ClientGame ~= nil));
 	-- print ("SERVER game check: ".. tostring (Game.ServerGame ~= nil));
@@ -219,36 +317,19 @@ function IsPotentialTeammate (player)
 	return true;
 end
 
-function PlayerButton (player)
-	local name = player.DisplayName (nil, false);
-	local ret = {};
-
-	if (WL.IsVersionOrHigher ("5.41.0")) then
-		ret ["player"] = player.ID;
-	else
-		ret ["text"] = name;
-	end
-
-	ret ["selected"] = function()
-		table.insert (SelectedPlayerIDs, player.ID);
-		BuildProposeUI ();
-	end
-	return ret;
-end
-
-function SubmitPropose ()
+function submitNewTeamProposal ()
 	if (count (SelectedPlayerIDs) == 0) then
 		UI.Alert ("A team needs at least one other player on it.  If you want to leave the team you're on, close this and use \"Leave my team\" instead.");
 		return;
 	end
 
 	local playerIDs = { Game.Us.ID };
-	for _,playerID in ipairs(SelectedPlayerIDs) do
-		table.insert(playerIDs, playerID);
+	for _,playerID in ipairs (SelectedPlayerIDs) do
+		table.insert (playerIDs, playerID);
 	end
 
 	local payload = {};
-	payload.Message = 'ProposeTeamChange';
+	payload.Message = 'Propose New Team';
 	payload.PlayerIDs = playerIDs;
 
 	--Close the propose dialog and the menu behind it, since what they're showing is about to be out of date.
@@ -257,11 +338,39 @@ function SubmitPropose ()
 		-- Close();
 	end
 
-	SendTeamMessage(Game, 'Proposing team...', payload, closeBoth, function(returnValue)
+	SendTeamMessage (Game, 'Proposing team...', payload, closeBoth, function(returnValue)
 		if (returnValue.Complete) then
 			return 'The Team Alliance of ' .. PlayerNames (Game, playerIDs) .. ' takes effect when the turn advances';
 		else
 			return 'Proposal was sent. If everyone accepts it, it will take effect at the start of the following turn';
+		end
+	end);
+end
+
+function submitPlayerInvitations ()
+	if (count (SelectedPlayerIDs) == 0) then UI.Alert ("You must invite at least 1 player"); return; end
+
+	local playerIDs = {};
+	for _,playerID in ipairs (SelectedPlayerIDs) do
+		table.insert (playerIDs, playerID);
+	end
+
+	local payload = {};
+	payload.Message = 'Invite Players To Team';
+	payload.PlayerIDs = playerIDs;
+	payload.TeamID = TeamOfPlayer (Game, Game.Us.ID, Game.LatestStanding);
+
+	--Close the propose dialog and the menu behind it, since what they're showing is about to be out of date.
+	local closeBoth = function()
+		-- ProposeClose();
+		-- Close();
+	end
+
+	SendTeamMessage (Game, 'Inviting players...', payload, closeBoth, function (returnValue)
+		if (returnValue.Complete) then
+			return 'The following players have accepted the invitation to join your Team Alliance: ' .. PlayerNames (Game, playerIDs) .. '\n\nThe new team composition takes effect when the turn advances';
+		else
+			return 'Invitations to join your Team Alliance has been sent to: ' .. PlayerNames (Game, playerIDs) .. '\n\nIf they accept, the new team composition will take effect at the start of the following turn';
 		end
 	end);
 end
@@ -289,7 +398,7 @@ function commitofferpeace()
 		UI.Alert ("You need to choose a player first");
 	else
 		local payload = {};
-		payload.Message = "Peace";
+		payload.Message = "Offer Peace";
 		payload.TargetPlayerID = SelectedData [1];
 		Game.SendGameCustomMessage ("Sending request...", payload, function (returnvalue)
 			showedreturnmessage = false;
@@ -358,7 +467,7 @@ function showRPdata (game, vert, strEditMode)
 				-- showRPdata (game, vert, nil);
 			elseif (strEditMode == "Save") then
 				local payload = {};
-				payload.Message = "UpdateRPdata";
+				payload.Message = "Update RP data";
 				payload.RPteamName = (intWZteamNum == NoTeam and nil) or (intWZteamNum ~= NoTeam and tboxRPteamName.GetText ());
 				payload.RPteamNum = intWZteamNum;
 				payload.RPname = tboxRPname.GetText ();
@@ -434,12 +543,27 @@ function showPendingRequests (game, vert)
 	if (intNumPeaceOffers + intNumTeamProposals <= 0) then lblPendingRequestsMessage.SetText ("You have no pending Peace Offers (NAP) or Team Proposals"); end
 end
 
+
+function getRPteamName (intWZteamNum)
+	return Mod.PublicGameData ~= nil and Mod.PublicGameData.RolePlayData ~= nil and Mod.PublicGameData.RolePlayData.Teams ~= nil and Mod.PublicGameData.RolePlayData.Teams [intWZteamNum] or nil;
+end
+
 function showTeamActions (game, vertTeam)
 	-- UI.CreateLabel (vert).SetText ("[TEAM OPTIONS]").SetColor ("#FFFF00");
 	-- UI.CreateLabel (vert).SetText ("- - - - - - -").SetColor ("#FFFF00");
 	-- UI.CreateLabel (vertTeam).SetText ("- - - - - - - TEAM ACTIONS - - - - - - -").SetColor ("#FFFF00");
 	UI.CreateLabel (vertTeam).SetText ("- - TEAM ACTIONS - -").SetColor ("#FFFF00");
-	UI.CreateButton (vertTeam).SetText ('Propose new team').SetOnClick (function() game.CreateDialog (CreateProposeDialog); end);
+	local intWZteamNum = TeamOfPlayer (game, game.Us.ID, game.LatestStanding);
+	if (TeamOfPlayer (game, game.Us.ID, game.LatestStanding) == NoTeam) then UI.CreateLabel (vertTeam).SetText ("Solo (not on a team)");
+	else
+		local strRPteamName = tostring (getRPteamName (intWZteamNum));
+		if (strRPteamName == "nil") then UI.CreateLabel (vertTeam).SetText ("On WZ Team " ..tostring (numberToLetters (intWZteamNum)));
+		else UI.CreateLabel (vertTeam).SetText ("On team '" ..strRPteamName.. "' (WZ Team " ..tostring (numberToLetters (intWZteamNum)).. ")");
+		end
+	end
+
+	UI.CreateButton (vertTeam).SetText ('Propose new team').SetInteractable (TeamOfPlayer (game, game.Us.ID, game.LatestStanding) == NoTeam).SetOnClick (function() game.CreateDialog (createProposeNewTeamDialog); end);
+	UI.CreateButton (vertTeam).SetText ('Invite players to team').SetInteractable (TeamOfPlayer (game, game.Us.ID, game.LatestStanding) ~= NoTeam).SetOnClick (function() game.CreateDialog (createInvitePlayersToTeamDialog); end);
 	btnLeaveTeam = UI.CreateButton (vertTeam).SetText ('Leave current team').SetInteractable (TeamOfPlayer (game, game.Us.ID, game.LatestStanding) ~= NoTeam).SetOnClick (
 		function()
 			if (lblLeaveTeamWarning.GetText () == "") then
@@ -466,7 +590,7 @@ function showPeaceWarActions (game, vertWar)
 	btnDeclareWar = UI.CreateButton (vertWar).SetText ("Declare War").SetOnClick (OpenDeclareWar);
 	btnOfferPeace = UI.CreateButton (vertWar).SetText ("Offer Peace (NAP)").SetOnClick (OpenOfferPeace);
 
-	local boolSimulationOptionsEnabled = false;
+	local boolSimulationOptionsEnabled = true; --false;
 	if (boolSimulationOptionsEnabled == true) then
 		btnSimulateOfferWar = UI.CreateButton (vertWar).SetText ("Simulate War Declaration").SetOnClick (
 			function ()
@@ -493,10 +617,17 @@ function showPeaceWarActions (game, vertWar)
 				payload.Message = "Simulate Team Proposal";
 				payload.SendingPlayerID = 1;
 				payload.PlayerIDs = {1, game.Us.ID};  --1058239
-				game.SendGameCustomMessage ("Sending request...", payload, function (returnvalue)
-					showedreturnmessage = false;
-					-- UI.Alert (returnvalue.Message);
-					end);
+				-- game.SendGameCustomMessage ("Sending request...", payload, function (returnvalue) showedreturnmessage = false; UI.Alert (returnvalue.Message); end);
+				-- game.SendGameCustomMessage ("Sending request...", payload, function (returnvalue) showedreturnmessage = false; UI.Alert("ID=" .. tostring(returnvalue.ID).. ", Complete=" .. tostring(returnvalue.Complete)); end);
+				game.SendGameCustomMessage (
+					"Sending request...",
+					payload,
+					function (returnvalue)
+
+						showedreturnmessage = false;
+
+					end
+				);
 			end
 		);
 
@@ -695,7 +826,7 @@ function OpenDeclareWar ()
 	local horz = UI.CreateHorizontalLayoutGroup (mainUI);
 	textelem = UI.CreateLabel (horz).SetText ("Declare war on: ").SetColor ("#FF0000");
 	TargetPlayerBtn = UI.CreateButton (horz).SetText ("Select player...").SetOnClick (TargetPlayerClickedDeclareWar);
-	btnExecuteDeclare = UI.CreateButton (mainUI).SetText ("Declare").SetOnClick (declare).SetColor (getColourCode ("Button|Green"));
+	btnExecuteDeclare = UI.CreateButton (mainUI).SetText ("Declare").SetOnClick (declareWar).SetColor (getColourCode ("Button|Green"));
 	TargetPlayerClickedDeclareWar ();
 end
 
@@ -743,19 +874,36 @@ function PlayerButton_DeclareWar (player)
 	return ret;
 end
 
-function PlayerButton (player)
-	local name = player.DisplayName(nil, false);
+function PlayerButton_ProposeNewTeam (player)
+	local name = player.DisplayName (nil, false);
 	local ret = {};
 
-	if (WL.IsVersionOrHigher("5.41.0")) then
-		ret["player"] = player.ID;
+	if (WL.IsVersionOrHigher ("5.41.0")) then
+		ret ["player"] = player.ID;
 	else
-		ret["text"] = name;
+		ret ["text"] = name;
 	end
 
-	ret["selected"] = function()
+	ret ["selected"] = function()
 		table.insert (SelectedPlayerIDs, player.ID);
-		BuildProposeUI();
+		BuildProposeNewTeamUI ();
+	end
+	return ret;
+end
+
+function PlayerButton_InvitePlayers (player)
+	local name = player.DisplayName (nil, false);
+	local ret = {};
+
+	if (WL.IsVersionOrHigher ("5.41.0")) then
+		ret ["player"] = player.ID;
+	else
+		ret ["text"] = name;
+	end
+
+	ret ["selected"] = function()
+		table.insert (SelectedPlayerIDs, player.ID);
+		BuildInvitePlayersToTeamUI ();
 	end
 	return ret;
 end
@@ -770,7 +918,7 @@ function ContainsDeclareWarOrder (playerID)
 	return false;
 end
 
-function declare ()
+function declareWar ()
 	local declareon = TargetPlayerBtn.GetText ();
 	local orders = Game.Orders;
 	local myID = Game.Us.ID;
@@ -797,16 +945,6 @@ function getplayerid (playername, game)
 		end
 	end
 	return 0;
-end
-
-function PlayerButtonCustom (player,knopf,knopfid)
-	local ret = {};
-	ret ["text"] = toname (player.ID, Game);
-	ret ["selected"] = function()
-		SelectedData [knopfid] = player.ID;
-		knopf.SetText (ret ["text"]);
-	end
-	return ret;
 end
 
 function DeleteUI ()

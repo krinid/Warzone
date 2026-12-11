@@ -4,10 +4,10 @@ require ("utilities");
 
 function SendAccept (game, request, closeOpt)
 	local payload = {};
-	payload.Message = 'AcceptTeamChange';
+	payload.Message = 'Accept New Team';
 	payload.ID = request.ID;
 
-	SendTeamMessage (game, 'Accepting team change...', payload, closeOpt, function(returnValue)
+	SendTeamMessage (game, 'Accepting new team proposal...', payload, closeOpt, function(returnValue)
 		if (returnValue.Complete) then
 			return 'All invited team members have accepted. The team of ' .. PlayerNames(game, request.PlayerIDs) .. ' will be established when the turn advances';
 		else
@@ -17,9 +17,9 @@ function SendAccept (game, request, closeOpt)
 end
 
 function SendDecline (game, request, closeOpt)
-	local strMessageToPlayer = "Declining team change...";
+	local strMessageToPlayer = "Declining new team proposal...";
 	local payload = {};
-	payload.Message = 'DeclineTeamChange';
+	payload.Message = 'Decline New Team';
 	payload.ID = request.ID;
 
 	if (request.ProposerID == game.Us.ID) then strMessageToPlayer = "Canceling team proposal..." end --if client player is the proposer, it's a Proposal Cancel not a Decline
@@ -31,7 +31,7 @@ end
 
 function SendUnteam (game, closeOpt)
 	local payload = {};
-	payload.Message = 'Unteam';
+	payload.Message = 'Leave Team';
 
 	SendTeamMessage (game, 'Leaving team...', payload, closeOpt, function(returnValue)
 		return 'You will leave your team when the turn advances';

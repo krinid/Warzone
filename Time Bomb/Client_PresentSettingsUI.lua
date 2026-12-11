@@ -59,19 +59,19 @@ function Client_PresentSettingsUI(rootParent)
 	-- UI.CreateLabel (horzTimeBombImplementationPhase).SetText ('Turn phase where Time Bomb placements are executed');
 	-- TimeBombImplementationPhase = UI.CreateButton (horzTimeBombImplementationPhase).SetInteractable (true).SetText (tostring (WL.TurnPhase.ToString (Mod.Settings.BombImplementationPhase))).SetInteractable (false).SetColor (getColourCode ("minor heading"));
 
-	local horzTimeBombPlusCardPiecesNeeded = UI.CreateHorizontalLayoutGroup (mainUI);
-	UI.CreateLabel (horzTimeBombPlusCardPiecesNeeded).SetText ("Number of pieces to divide the card into").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
-	TimeBombPlusCardPiecesNeeded = UI.CreateNumberInputField (horzTimeBombPlusCardPiecesNeeded).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.TimeBombPiecesNeeded or 10).SetWholeNumbers (true).SetInteractable (false);
+	local horzTimeBombCardPiecesNeeded = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzTimeBombCardPiecesNeeded).SetText ("Number of pieces to divide the card into").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	TimeBombCardPiecesNeeded = UI.CreateNumberInputField (horzTimeBombCardPiecesNeeded).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.TimeBombPiecesNeeded or 10).SetWholeNumbers (true).SetInteractable (false);
 
-	local horzTimeBombPlusCardStartPieces = UI.CreateHorizontalLayoutGroup (mainUI);
-	UI.CreateLabel(horzTimeBombPlusCardStartPieces).SetText ("Pieces given to each player at the start").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
-	TimeBombPlusCardStartPieces = UI.CreateNumberInputField (horzTimeBombPlusCardStartPieces).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.TimeBombStartPieces or 1).SetWholeNumbers (true).SetInteractable (false);
+	local horzTimeBombCardStartPieces = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel(horzTimeBombCardStartPieces).SetText ("Pieces given to each player at the start").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	TimeBombCardStartPieces = UI.CreateNumberInputField (horzTimeBombCardStartPieces).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.TimeBombStartPieces or 1).SetWholeNumbers (true).SetInteractable (false);
 
-	local horzTimeBombPlusCardPiecesPerTurn = UI.CreateHorizontalLayoutGroup (mainUI);
-	UI.CreateLabel (horzTimeBombPlusCardPiecesPerTurn).SetText ("Minimum pieces awarded per turn").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
-	TimeBombPlusPiecesPerTurn = UI.CreateNumberInputField (horzTimeBombPlusCardPiecesPerTurn).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.TimeBombPiecesPerTurn or 1).SetWholeNumbers (true).SetInteractable (false);
+	local horzTimeBombCardPiecesPerTurn = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzTimeBombCardPiecesPerTurn).SetText ("Minimum pieces awarded per turn").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	TimeBombPiecesPerTurn = UI.CreateNumberInputField (horzTimeBombCardPiecesPerTurn).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.TimeBombPiecesPerTurn or 1).SetWholeNumbers (true).SetInteractable (false);
 
-	local horzTimeBombPlusCardWeight = UI.CreateHorizontalLayoutGroup (mainUI);
-	UI.CreateLabel (horzTimeBombPlusCardWeight).SetText ("Card weight  (how common the card is)").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
-	TimeBombPlusCardWeight = UI.CreateNumberInputField (horzTimeBombPlusCardWeight).SetSliderMinValue (0).SetSliderMaxValue (10).SetWholeNumbers (false).SetValue (Mod.Settings.TimeBombCardWeight or 1).SetInteractable (false);
+	local horzTimeBombCardWeight = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzTimeBombCardWeight).SetText ("Card weight  (how common the card is)").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	TimeBombCardWeight = UI.CreateNumberInputField (horzTimeBombCardWeight).SetSliderMinValue (0).SetSliderMaxValue (10).SetWholeNumbers (false).SetValue (Mod.Settings.TimeBombCardWeight or 1).SetInteractable (false);
 end

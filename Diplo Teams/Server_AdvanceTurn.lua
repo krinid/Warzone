@@ -55,17 +55,17 @@ function ExecuteTeamChanges (game, addNewOrder)
 	end
 
 	--used only for testing at this point in time 2026/10/02
-	local boolRetainCards = false; --true;
+	local boolRetainCards = true; --false; --true;
 
-	--Players leaving a team get their own event, since they're not joining anyone.
+	--players leaving a team get their own event, since they're not joining anyone
 	for _,playerID in ipairs (sortedCopy (leaving)) do
 		local event = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' left their team');
 		local eventAssignCards = nil;
-		local tblCardPiecesOLD = game.ServerGame.LatestTurnStanding.Cards[playerID].Pieces;
-		local tblWholeCardsOLD = game.ServerGame.LatestTurnStanding.Cards[playerID].WholeCards;
+		local tblCardPiecesOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].Pieces or {};
+		local tblWholeCardsOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].WholeCards or {};
 
 		if (boolRetainCards == true) then
-			eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName(game, playerID) .. ' retains their cards');
+			eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName(game, playerID) .. ' retains their cards/pieces');
 			eventAssignCards.Icon = "Diplo Teams_order_40x40";
 
 			local tblCardPiecesNEW = {};
