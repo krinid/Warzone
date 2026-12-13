@@ -38,6 +38,70 @@ function Client_PresentConfigureUI (rootParent)
 	UI.CreateLabel (UIcontainer).SetText("• AT PEACE - players can't attack each other when the game starts, need to declare on players they wish to attack");
 
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
+	local horzMaxJoins = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	UI.CreateLabel (horzMaxJoins).SetText ("Max team joins per player per game").SetPreferredWidth (400);
+	UI.CreateNumberInputField (horzMaxJoins).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamJoinsPerPlayer or -1).SetPreferredWidth (50);
+
+	local horzMaxDepartures = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	UI.CreateLabel (horzMaxDepartures).SetText ("Max team departures per player per game").SetPreferredWidth (400);
+	UI.CreateNumberInputField (horzMaxDepartures).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (50);
+	-- UI.CreateNumberInputField (UIcontainer).SetInteractable (allow).SetText ("Max team departures per player per game").SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (200);
+	UI.CreateLabel (UIcontainer).SetText("• Use -1 for Unlimited, 0 to disable, 1+ to specify a limit");
+
+	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
+	UI.CreateLabel (UIcontainer).SetText ("First & Last turns that players can perform actions on:").SetColor ("#00FFFF");
+	local vertFirstLastTurnLimiters = UI.CreateHorizontalLayoutGroup (UIcontainer).SetFlexibleWidth (1).SetPreferredWidth (600);
+	local vertFirstLastTurnLimiters_Text = UI.CreateVerticalLayoutGroup (vertFirstLastTurnLimiters).SetFlexibleWidth (1).SetPreferredWidth (400);
+	local vertFirstLastTurnLimiters_FirstTurn = UI.CreateVerticalLayoutGroup (vertFirstLastTurnLimiters).SetFlexibleWidth (1).SetPreferredWidth (100);
+	local vertFirstLastTurnLimiters_LastTurn = UI.CreateVerticalLayoutGroup (vertFirstLastTurnLimiters).SetFlexibleWidth (1).SetPreferredWidth (100);
+	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (vertFirstLastTurnLimiters_Text)).SetText (' ');
+	UI.CreateLabel (vertFirstLastTurnLimiters_FirstTurn).SetText ("First Turn");--.SetPreferredWidth (200);
+	UI.CreateLabel (vertFirstLastTurnLimiters_LastTurn).SetText ("Last Turn");--.SetPreferredWidth (200);
+
+	-- UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText ("First turn players can:").SetColor ("#00FFFF");
+	-- local horzFirstTurnCanDeclareWar = UI.CreateHorizontalLayoutGroup (vertFirstLastTurnLimiters_Text).SetFlexibleWidth (1);
+	-- local horzFirstTurnCanProposeeNAP = UI.CreateHorizontalLayoutGroup (vertFirstLastTurnLimiters_FirstTurn);
+	-- local horzFirstTurnCanProposeTeam = UI.CreateHorizontalLayoutGroup (vertFirstLastTurnLimiters_LastTurn);
+	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Declare War");--.SetPreferredWidth (200);
+	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Declare Peace (NAP)");--.SetPreferredWidth (200);
+	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Propose Team/Invite to Team");--.SetPreferredWidth (200);
+	-- UI.CreateLabel (horzFirstTurnCanDeclareWar).SetText ("First turn players can Declare War").SetPreferredWidth (400);
+	-- UI.CreateLabel (horzFirstTurnCanProposeeNAP).SetText ("First turn players can Declare Peace (NAP)").SetPreferredWidth (400);
+	-- UI.CreateLabel (horzFirstTurnCanProposeTeam).SetText ("First turn players can Propose Team/Invite to Team").SetPreferredWidth (400);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_DeclareWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_ProposeeNAP or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_ProposeWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_ProposeeNAP or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_ProposeTeam or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+
+	-- UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
+	-- UI.CreateLabel (UIcontainer).SetText ("First turn players can:").SetColor ("#00FFFF");
+	-- local horzFirstTurnCanDeclareWar = UI.CreateHorizontalLayoutGroup (UIcontainer).SetFlexibleWidth (1);
+	-- local horzFirstTurnCanProposeeNAP = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	-- local horzFirstTurnCanProposeTeam = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	-- UI.CreateLabel (horzFirstTurnCanDeclareWar).SetText ("   Declare War").SetPreferredWidth (400);
+	-- UI.CreateLabel (horzFirstTurnCanProposeeNAP).SetText ("   Declare Peace (NAP)").SetPreferredWidth (400);
+	-- UI.CreateLabel (horzFirstTurnCanProposeTeam).SetText ("   Propose Team/Invite to Team").SetPreferredWidth (400);
+	-- -- UI.CreateLabel (horzFirstTurnCanDeclareWar).SetText ("First turn players can Declare War").SetPreferredWidth (400);
+	-- -- UI.CreateLabel (horzFirstTurnCanProposeeNAP).SetText ("First turn players can Declare Peace (NAP)").SetPreferredWidth (400);
+	-- -- UI.CreateLabel (horzFirstTurnCanProposeTeam).SetText ("First turn players can Propose Team/Invite to Team").SetPreferredWidth (400);
+	-- UI.CreateNumberInputField (horzFirstTurnCanDeclareWar).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_DeclareWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+	-- UI.CreateNumberInputField (horzFirstTurnCanProposeeNAP).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
+	-- UI.CreateNumberInputField (horzFirstTurnCanProposeTeam).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
+
+	-- local horzLastTurnCanDeclareWar = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	-- local horzLastTurnCanProposeeNAP = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	-- local horzLastTurnCanProposeTeam = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	-- UI.CreateLabel (horzLastTurnCanDeclareWar).SetText ("Last turn players can Declare War").SetPreferredWidth (200);
+	-- UI.CreateLabel (horzLastTurnCanProposeeNAP).SetText ("Last turn players can Declare Peace (NAP)").SetPreferredWidth (200);
+	-- UI.CreateLabel (horzLastTurnCanProposeTeam).SetText ("Last turn players can Propose Team/Invite to Team").SetPreferredWidth (200);
+	-- UI.CreateNumberInputField (horzLastTurnCanDeclareWar).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
+	-- UI.CreateNumberInputField (horzLastTurnCanProposeeNAP).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
+	-- UI.CreateNumberInputField (horzLastTurnCanProposeTeam).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
+	UI.CreateLabel (UIcontainer).SetText("• Use 0 to permit declarations/proposals from start of game; use >1 to specify turn number whereby Declarations/Proposals can't be made until that turn # is reached in-game");
+
+	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
 	UI.CreateLabel (UIcontainer).SetText ('- - Card Settings - -').SetColor ("#FFFF00");
 	UI.CreateLabel (UIcontainer).SetText ("Indicates whether cards can be played on:\n(A) Teammates/Allies\n(B) players you're at War with\n(C) players you're at peace with");

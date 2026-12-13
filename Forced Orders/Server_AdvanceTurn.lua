@@ -110,9 +110,12 @@ function Server_AdvanceTurn_Order (game, order, result, skip, addNewOrder)
 
 		--reference: local strForcedOrder = "ForcedOrders|AttackTransfer|"..targetPlayer.."|"..gameOrder.From.."|"..gameOrder.To.."|"..tostring (gameOrder.AttackTransfer) .."|"..tostring (gameOrder.ByPercent) .."|"..gameOrder.NumArmies.NumArmies.."|".. tostring (gameOrder.AttackTeammates);
 		--print ("[FORCE ORDER] start - "..order.Payload);
-		local forcedAttackTransfer = WL.GameOrderAttackTransfer.Create(strArrayOrderData[3], strArrayOrderData[4], strArrayOrderData[5], tonumber (strArrayOrderData[6]), toboolean (strArrayOrderData[7]), numArmies, toboolean (strArrayOrderData[9]));
-		--reference: replacementOrder = WL.GameOrderAttackTransfer.Create(targetPlayer, gameOrder.From, gameOrder.To, gameOrder.AttackTransfer, gameOrder.ByPercent, gameOrder.NumArmies, gameOrder.AttackTeammates);
+		local forcedAttackTransfer = WL.GameOrderAttackTransfer.Create (strArrayOrderData[3], strArrayOrderData[4], strArrayOrderData[5], tonumber (strArrayOrderData[6]), toboolean (strArrayOrderData[7]), numArmies, toboolean (strArrayOrderData[9]));
+		--neutral test -- undo me --> this doesn't work, generates an error
+		-- local forcedAttackTransfer = WL.GameOrderAttackTransfer.Create (WL.PlayerID.Neutral, strArrayOrderData[4], strArrayOrderData[5], tonumber (strArrayOrderData[6]), toboolean (strArrayOrderData[7]), numArmies, toboolean (strArrayOrderData[9]));
+		--reference: replacementOrder = WL.GameOrderAttackTransfer.Create (targetPlayer, gameOrder.From, gameOrder.To, gameOrder.AttackTransfer, gameOrder.ByPercent, gameOrder.NumArmies, gameOrder.AttackTeammates);
 		--print ("[FORCE ORDER] pre - "..order.Payload);
+
 		addNewOrder (forcedAttackTransfer);
 		boolPermitNextAIorder = true; --permit the next AI order (b/c it is this order that was just saved), then resume skipping AI orders until the next Forced Order custom game order is encountered
 		--print ("[FORCE ORDER] post - "..order.Payload);

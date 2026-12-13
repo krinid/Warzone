@@ -38,7 +38,7 @@ function ShowMenu (game)
 	if (boolActivePlayer == true) then showPendingRequests (game, vert); end
 
 	local horz = UI.CreateHorizontalLayoutGroup (vert);
-	local vertTeam = UI.CreateVerticalLayoutGroup (horz).SetPreferredWidth (250);
+	local vertTeam = UI.CreateVerticalLayoutGroup (horz); --.SetPreferredWidth (250);
 	local vertWar = UI.CreateVerticalLayoutGroup (horz); --.SetPreferredWidth (250);
 
 	local vertRPdata = UI.CreateVerticalLayoutGroup (vert); --.SetPreferredWidth (250);
