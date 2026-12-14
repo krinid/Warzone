@@ -92,20 +92,20 @@ function SaveModBetterCities()
 		end
 	end
 
-	Mod.Settings.BlockadeBuildCityActive = false
-	if (buildCitiesToggle.GetIsChecked()) then
+	Mod.Settings.BlockadeBuildCityActive = true
+	-- if (buildCitiesToggle.GetIsChecked()) then
 		Mod.Settings.BlockadeBuildCityActive = true
 		Mod.Settings.BlockadePower = sliderBlockCard.GetValue()
 		if (Mod.Settings.BlockadePower < 1) then
 			Mod.Settings.BlockadePower = 1
 		end
-		if (Mod.Settings.BlockadePower > 10) then
-			Mod.Settings.BlockadePower = 10
-		end
-	end
+		-- if (Mod.Settings.BlockadePower > 10) then
+		-- 	Mod.Settings.BlockadePower = 10
+		-- end
+	-- end
 
-	Mod.Settings.EMBActive = false
-	if (foundNewCitiesToggle.GetIsChecked()) then
+	Mod.Settings.EMBActive = true
+	-- if (foundNewCitiesToggle.GetIsChecked()) then
 		Mod.Settings.EMBActive = true
 		Mod.Settings.EMBPower = sliderEMBCard.GetValue()
 		if (Mod.Settings.EMBPower < 1) then
@@ -114,7 +114,7 @@ function SaveModBetterCities()
 		if (Mod.Settings.EMBPower > 10) then
 			Mod.Settings.EMBPower = 10
 		end
-	end
+	-- end
 
 	Mod.Settings.WastlandCities = false
 	if (wastelandsToggle.GetIsChecked()) then

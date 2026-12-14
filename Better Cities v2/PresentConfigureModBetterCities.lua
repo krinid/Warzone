@@ -161,18 +161,18 @@ function PresentModBetterCitiesSettings()
 		initialCapitalExtraCities
 	)
 
-	buildCitiesToggle =
-		UI.CreateCheckBox(vertlistBetterCities[15]).SetText("Use Block and EMB cards to expand a city").SetIsChecked(
-		initialBlockCityActive
-	)
+	-- buildCitiesToggle =
+	-- 	UI.CreateCheckBox(vertlistBetterCities[15]).SetText("Use Block and EMB cards to expand a city").SetIsChecked(
+	-- 	initialBlockCityActive
+	-- )
 	textBlockCard = UI.CreateLabel(vertlistBetterCities[16]).SetText("Blockade and EMB card expands a city by:")
 	sliderBlockCard =
 		UI.CreateNumberInputField(vertlistBetterCities[16]).SetSliderMinValue(1).SetSliderMaxValue(3).SetValue(
 		initialBlockadePower
 	)
 
-	foundNewCitiesToggle =
-		UI.CreateCheckBox(vertlistBetterCities[17]).SetText("Use EMB to found a new city").SetIsChecked(initialEMBActive)
+	-- foundNewCitiesToggle =
+	-- 	UI.CreateCheckBox(vertlistBetterCities[17]).SetText("Use EMB to found a new city").SetIsChecked(initialEMBActive)
 	textEMBCard = UI.CreateLabel(vertlistBetterCities[18]).SetText("Emergency Blockade Card can create a new city:")
 	sliderEMBCard =
 		UI.CreateNumberInputField(vertlistBetterCities[18]).SetSliderMinValue(1).SetSliderMaxValue(3).SetValue(

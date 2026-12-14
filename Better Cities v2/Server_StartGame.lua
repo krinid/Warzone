@@ -54,12 +54,7 @@ end
 
 function StartGameBetterCities(game, standing)
 	--If we are not doing anything, return
-	if
-		(Mod.Settings.StartingCitiesActive == false and Mod.Settings.WastlandCities == false and
-			Mod.Settings.CustomSenarioCapitals == false)
-	 then
-		return
-	end
+	if (Mod.Settings.StartingCitiesActive == false and Mod.Settings.WastlandCities == false and Mod.Settings.CustomSenarioCapitals == false) then return; end
 
 	--Make a city on all starting territories
 	local structure = {}

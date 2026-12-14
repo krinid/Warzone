@@ -15,7 +15,10 @@ function Client_PresentConfigureUI (rootParent)
 	Mod.Settings.SpyCardRequirePeace = Mod.Settings.SpyCardRequirePeace == nil and true or Mod.Settings.SpyCardRequirePeace;
 	Mod.Settings.SpyCardRequireAlly = Mod.Settings.SpyCardRequireAlly == nil and true or Mod.Settings.SpyCardRequireAlly;
 
+	UI.CreateLabel (UIcontainer).SetText("This mod has default settings that are sufficient for most games. It will start all players at war with other and impose no limitations on team size or when or how often they can join or leave teams. If you are content with these settings, leave all options below as-is.");
+
 	local allow = true; --set Interactable to true
+	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
 	UI.CreateLabel (UIcontainer).SetText('- - AI Settings - -').SetColor ("#FFFF00");
 	local horzAIoptions = UI.CreateHorizontalLayoutGroup (UIcontainer);
 	UI.CreateLabel (horzAIoptions).SetText('AIs can declare on:');
@@ -38,6 +41,7 @@ function Client_PresentConfigureUI (rootParent)
 	UI.CreateLabel (UIcontainer).SetText("• AT PEACE - players can't attack each other when the game starts, need to declare on players they wish to attack");
 
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
+	UI.CreateLabel (UIcontainer).SetText ('- - Join/Depart Team Settings - -').SetColor ("#FFFF00");
 	local horzMaxJoins = UI.CreateHorizontalLayoutGroup (UIcontainer);
 	UI.CreateLabel (horzMaxJoins).SetText ("Max team joins per player per game").SetPreferredWidth (400);
 	UI.CreateNumberInputField (horzMaxJoins).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamJoinsPerPlayer or -1).SetPreferredWidth (50);
@@ -46,10 +50,33 @@ function Client_PresentConfigureUI (rootParent)
 	UI.CreateLabel (horzMaxDepartures).SetText ("Max team departures per player per game").SetPreferredWidth (400);
 	UI.CreateNumberInputField (horzMaxDepartures).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (50);
 	-- UI.CreateNumberInputField (UIcontainer).SetInteractable (allow).SetText ("Max team departures per player per game").SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (200);
-	UI.CreateLabel (UIcontainer).SetText("• Use -1 for Unlimited, 0 to disable, 1+ to specify a limit");
+	UI.CreateLabel (UIcontainer).SetText("• Use -1 for Unlimited, or 1+ to specify a limit");
+	UI.CreateLabel (UIcontainer).SetText("• Use 0 to disable; only use this setting if you define teams before game starts (or don't want to use teams at all) and want to permit players to be able to Declare War/Propose NAP but not be able to create or change Teams");
 
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
-	UI.CreateLabel (UIcontainer).SetText ("First & Last turns that players can perform actions on:").SetColor ("#00FFFF");
+	UI.CreateLabel (UIcontainer).SetText ('- - Team Size Settings - -').SetColor ("#FFFF00");
+	local horzMaxTeamSize = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	UI.CreateLabel (horzMaxTeamSize).SetText ("Maximum team size").SetPreferredWidth (400);
+	UI.CreateNumberInputField (horzMaxTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamSize or 2).SetPreferredWidth (50);
+	UI.CreateLabel (UIcontainer).SetText("• Max team size prevents teams from growing beyond a given # of players");
+
+	local horzMinTeamSize = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	UI.CreateLabel (horzMinTeamSize).SetText ("Minimum team size").SetPreferredWidth (150);
+	UI.CreateNumberInputField (horzMinTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MinTeamSize or -1).SetPreferredWidth (50);
+	UI.CreateLabel (horzMinTeamSize).SetText ("Must join team by turn").SetPreferredWidth (150);
+	UI.CreateNumberInputField (horzMinTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MustJoinTeamByTurn or -1).SetPreferredWidth (50);
+	-- UI.CreateNumberInputField (UIcontainer).SetInteractable (allow).SetText ("Max team departures per player per game").SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (200);
+	UI.CreateLabel (UIcontainer).SetText("• Min team size forces players to join a team by a given turn #, and will auto-join them with other players if they fail to do so");
+
+	local horzCanReplaceTeammates = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	UI.CreateLabel (horzCanReplaceTeammates).SetText ("Can replace teammates who are: ");--.SetPreferredWidth (150);
+	UI.CreateCheckBox (horzCanReplaceTeammates).SetText ("AI").SetIsChecked (Mod.Settings.CanReplaceAIteammates or false).SetInteractable (false); --.SetPreferredWidth (50);
+	UI.CreateCheckBox (horzCanReplaceTeammates).SetText ("Eliminated/booted").SetIsChecked (Mod.Settings.CanReplaceEliminatedTeammates or false).SetInteractable (false); --.SetPreferredWidth (100);
+	UI.CreateLabel (UIcontainer).SetText("• Allows teammates to kick AI, booted or eliminated teammates from their team without penalty and open up a spot to invite another player");
+	-- UI.CreateNumberInputField (horzCanReplaceTeammates).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamSize or 2).SetPreferredWidth (50);
+
+	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
+	UI.CreateLabel (UIcontainer).SetText ("- - First/Last turns for War/Peace/Team Settings - -").SetColor ("#FFFF00");
 	local vertFirstLastTurnLimiters = UI.CreateHorizontalLayoutGroup (UIcontainer).SetFlexibleWidth (1).SetPreferredWidth (600);
 	local vertFirstLastTurnLimiters_Text = UI.CreateVerticalLayoutGroup (vertFirstLastTurnLimiters).SetFlexibleWidth (1).SetPreferredWidth (400);
 	local vertFirstLastTurnLimiters_FirstTurn = UI.CreateVerticalLayoutGroup (vertFirstLastTurnLimiters).SetFlexibleWidth (1).SetPreferredWidth (100);
@@ -62,18 +89,22 @@ function Client_PresentConfigureUI (rootParent)
 	-- local horzFirstTurnCanDeclareWar = UI.CreateHorizontalLayoutGroup (vertFirstLastTurnLimiters_Text).SetFlexibleWidth (1);
 	-- local horzFirstTurnCanProposeeNAP = UI.CreateHorizontalLayoutGroup (vertFirstLastTurnLimiters_FirstTurn);
 	-- local horzFirstTurnCanProposeTeam = UI.CreateHorizontalLayoutGroup (vertFirstLastTurnLimiters_LastTurn);
-	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Declare War");--.SetPreferredWidth (200);
-	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Declare Peace (NAP)");--.SetPreferredWidth (200);
-	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Propose Team/Invite to Team");--.SetPreferredWidth (200);
+	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Declare War").SetPreferredHeight (30);--.SetPreferredWidth (200);
+	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Declare Peace (NAP)").SetPreferredHeight (30);--.SetPreferredWidth (200);
+	UI.CreateLabel (vertFirstLastTurnLimiters_Text).SetText ("Propose Team/Invite to Team").SetPreferredHeight (30);--.SetPreferredWidth (200);
 	-- UI.CreateLabel (horzFirstTurnCanDeclareWar).SetText ("First turn players can Declare War").SetPreferredWidth (400);
 	-- UI.CreateLabel (horzFirstTurnCanProposeeNAP).SetText ("First turn players can Declare Peace (NAP)").SetPreferredWidth (400);
 	-- UI.CreateLabel (horzFirstTurnCanProposeTeam).SetText ("First turn players can Propose Team/Invite to Team").SetPreferredWidth (400);
-	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_DeclareWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
-	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_ProposeeNAP or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
-	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_ProposeWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
-	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
-	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_ProposeeNAP or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
-	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_ProposeTeam or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (1).SetSliderMaxValue (50);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_DeclareWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (0).SetSliderMaxValue (50).SetPreferredHeight (30).SetInteractable (false);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_ProposeeNAP or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (0).SetSliderMaxValue (50).SetPreferredHeight (30).SetInteractable (false);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_FirstTurn).SetInteractable (allow).SetWholeNumbers (true).SetValue (Mod.Settings.FirstTurnPermitted_ProposeWar or 0).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (0).SetSliderMaxValue (50).SetPreferredHeight (30).SetInteractable (false);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or -1).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (-1).SetSliderMaxValue (50).SetPreferredHeight (30).SetInteractable (false);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_ProposeeNAP or -1).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (-1).SetSliderMaxValue (50).SetPreferredHeight (30).SetInteractable (false);
+	UI.CreateNumberInputField (vertFirstLastTurnLimiters_LastTurn).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_ProposeTeam or -1).SetFlexibleWidth (1).SetPreferredWidth (50).SetSliderMinValue (-1).SetSliderMaxValue (50).SetPreferredHeight (30).SetInteractable (false);
+	UI.CreateLabel (UIcontainer).SetText("• First Turn: Use 0 to permit declarations/proposals from start of game");
+	UI.CreateLabel (UIcontainer).SetText("• First Turn: Use >=1 to specify turn number whereby Declarations/Proposals can't be made until that turn # is reached in-game");
+	UI.CreateLabel (UIcontainer).SetText("• Last Turn: Use -1 to disable, players can make Declarations/Proposals for the entire game");
+	UI.CreateLabel (UIcontainer).SetText("• Last Turn: Use >=1 to specify turn number whereby Declarations/Proposals can't be made after that turn # is reached in-game");
 
 	-- UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
 	-- UI.CreateLabel (UIcontainer).SetText ("First turn players can:").SetColor ("#00FFFF");
@@ -99,7 +130,6 @@ function Client_PresentConfigureUI (rootParent)
 	-- UI.CreateNumberInputField (horzLastTurnCanDeclareWar).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
 	-- UI.CreateNumberInputField (horzLastTurnCanProposeeNAP).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
 	-- UI.CreateNumberInputField (horzLastTurnCanProposeTeam).SetInteractable (allow).SetValue (Mod.Settings.LastTurnPermitted_DeclareWar or 0).SetPreferredWidth (50);
-	UI.CreateLabel (UIcontainer).SetText("• Use 0 to permit declarations/proposals from start of game; use >1 to specify turn number whereby Declarations/Proposals can't be made until that turn # is reached in-game");
 
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
@@ -190,4 +220,9 @@ function Client_PresentConfigureUI (rootParent)
 	-- inputSpyCardRequireAlly = UI.CreateCheckBox (vertAllies).SetIsChecked (Mod.Settings.SpyCardRequireAlly or false).SetText ("").SetPreferredHeight (30);
 	-- inputSpyCardRequireWar = UI.CreateCheckBox (vertWar).SetIsChecked (Mod.Settings.SpyCardRequireWar or false).SetText ("").SetPreferredHeight (30);
 	-- inputSpyCardRequirePeace = UI.CreateCheckBox (vertPeace).SetIsChecked (Mod.Settings.SpyCardRequirePeace or false).SetText ("").SetPreferredHeight (30);
+
+	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
+	UI.CreateLabel (UIcontainer).SetText ('- - Role Playing (RP) Settings - -').SetColor ("#FFFF00");
+	UI.CreateLabel (UIcontainer).SetText ("Enables players to specify a different name than their War.App player name for themselves for this game, assign a team name, indicate vassals and home territory/bonuses they rule over");
+	inputEnableRP = UI.CreateCheckBox (UIcontainer).SetInteractable (false).SetIsChecked (Mod.Settings.EnableRP or true).SetText ("Enable Role Playing (RP) settings");
 end

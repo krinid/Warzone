@@ -1,24 +1,24 @@
 function Client_PresentSettingsUI(rootParent)
-	if (Mod.Settings.Version ~= 2) then
-		UI.CreateLabel(rootParent).SetText(
-			"This game was made using an old version, and things might not work. This game has version " .. Mod.Settings.Version
-		)
-		return
-	end
+	-- if (Mod.Settings.Version <~= 2) then
+	-- 	UI.CreateLabel(rootParent).SetText(
+	-- 		"This game was made using an old version, and things might not work. This game has version " .. Mod.Settings.Version
+	-- 	)
+	-- 	return
+	-- end
 
-	vert = UI.CreateVerticalLayoutGroup(rootParent)
-	if (Mod.Settings.ModSafeStartEnabled) then
-		UI.CreateLabel(vert).SetText(
-			"Cannot attack other players for the first " .. Mod.Settings.SafeStartNumTurns .. " turns"
-		)
-	end
-	if (Mod.Settings.ModGiftGoldEnabled) then
-		UI.CreateLabel(vert).SetText("Gift Gold Mod is on")
-	end
-	if (Mod.Settings.ModBetterCitiesEnabled) then
-		UI.CreateLabel(vert).SetText("Better Cities is on")
+	-- vert = UI.CreateVerticalLayoutGroup(rootParent)
+	-- if (Mod.Settings.ModSafeStartEnabled) then
+	-- 	UI.CreateLabel(vert).SetText(
+	-- 		"Cannot attack other players for the first " .. Mod.Settings.SafeStartNumTurns .. " turns"
+	-- 	)
+	-- end
+	-- if (Mod.Settings.ModGiftGoldEnabled) then
+	-- 	UI.CreateLabel(vert).SetText("Gift Gold Mod is on")
+	-- end
+	-- if (Mod.Settings.ModBetterCitiesEnabled) then
+	-- 	UI.CreateLabel(vert).SetText("Better Cities is on")
 		ModBetterCitiesPresentSettings(rootParent)
-	end
+	-- end
 end
 
 function ModBetterCitiesPresentSettings(rootParent)

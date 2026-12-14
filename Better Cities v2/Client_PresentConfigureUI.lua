@@ -1,4 +1,4 @@
-require("PresentConfigureModBetterCities")
+require ("PresentConfigureModBetterCities")
 
 function Client_PresentConfigureUI(rootParent)
 	-- ModGiftGoldEnabled = Mod.Settings.ModGiftGoldEnabled
@@ -18,7 +18,7 @@ function Client_PresentConfigureUI(rootParent)
 	SafeStartEnabled = false;
 	ModGiftGoldEnabled = false;
 
-	UI.CreateLabel(rootParent).SetText("Turn on/off major individual parts of the modpack.")
+	-- UI.CreateLabel(rootParent).SetText("Turn on/off major individual parts of the modpack.")
 
 	horzlist = {}
 	horzlist[0] = UI.CreateHorizontalLayoutGroup(rootParent)
@@ -45,9 +45,9 @@ function Client_PresentConfigureUI(rootParent)
 end
 
 function ShowOptions()
-	if (BetterCitiesCheckBox ~= nil) then
+	-- if (BetterCitiesCheckBox ~= nil) then
 	-- 	UI.Destroy(GiftGoldCheckBox)
-		UI.Destroy(BetterCitiesCheckBox)
+		-- UI.Destroy(BetterCitiesCheckBox)
 		if (vertlistBetterCities ~= nil) then
 			for i = 0, 25, 1 do
 				UI.Destroy(vertlistBetterCities[i])
@@ -55,23 +55,23 @@ function ShowOptions()
 			vertlistBetterCities = nil
 		end
 		-- GiftGoldCheckBox = nil
-	else
+	-- else
 		-- GiftGoldCheckBox =
 		-- 	UI.CreateCheckBox(horzlist[1]).SetText("Gift Gold Mod").SetIsChecked(ModGiftGoldEnabled).SetOnValueChanged(
 		-- 	SaveConfig
 		-- )
-		BetterCitiesCheckBox =
-			UI.CreateCheckBox(horzlist[3]).SetText("Better Cities").SetIsChecked(ModBetterCitiesEnabled).SetOnValueChanged(
-			SaveConfig
-		)
+		-- BetterCitiesCheckBox =
+		-- 	UI.CreateCheckBox(horzlist[3]).SetText("Better Cities").SetIsChecked(ModBetterCitiesEnabled).SetOnValueChanged(
+		-- 	SaveConfig
+		-- )
 		--Call saveconfig to display any child settings
 		SaveConfig()
-	end
+	-- end
 end
 
 function SaveConfig()
 	-- ModGiftGoldEnabled = GiftGoldCheckBox.GetIsChecked()
-	ModBetterCitiesEnabled = BetterCitiesCheckBox.GetIsChecked()
+	ModBetterCitiesEnabled = true; --BetterCitiesCheckBox.GetIsChecked()
 
 	if (ModBetterCitiesEnabled) then
 		if (vertlistBetterCities == nil) then
