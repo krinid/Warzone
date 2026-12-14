@@ -3,19 +3,14 @@ local strTimeBombOrderFilename = "Time bomb order icon 40x40"; --icon for the Ti
 
 function Server_AdvanceTurn_Start (game, addNewOrder)
 	decide_SU_replacer_MasterMod (addNewOrder);
-	for terrID, timeBombDataRecord in pairs (Mod.PrivateGameData.TimeBombData or {}) do
-		-- local timeBombDataRecord = {territory = intTargetTerritoryID, castingPlayer = order.PlayerID, territoryOwner = game.ServerGame.LatestTurnStanding.Territories [intTargetTerritoryID].OwnerPlayerID, turnNumberPlayed = game.Game.TurnNumber, turnTimeBombExplodes = game.Game.TurnNumber + tonumber (Mod.Settings.DurationForMaxPower or 3)};
-		-- local territory = game.ServerGame.LatestTurnStanding.Territories [terrID];
-		-- local terrMod = WL.TerritoryModification.Create (terrID);
-		-- local structureMods = {};
-		-- local intNumTurnsRemainingToExplode = tonumber(timeBombDataRecord.turnTimeBombExplodes) - game.Game.TurnNumber;
-
+	for k, timeBombDataRecord in pairs (Mod.PrivateGameData.TimeBombData or {}) do
+		local terrID = timeBombDataRecord.territory;
 		print ("[Time Bomb] terr " ..terrID.. "/" ..tostring (game.Map.Territories [terrID].Name).. ", castingPlayer " ..timeBombDataRecord.castingPlayer.. ", owner " ..timeBombDataRecord.territoryOwner.. ", turn played " ..timeBombDataRecord.turnNumberPlayed.. ", turn explodes  " ..timeBombDataRecord.turnTimeBombExplodes.. ", currTurn " ..tostring (game.Game.TurnNumber).. ", timeLeft " ..tostring (tonumber(timeBombDataRecord.turnTimeBombExplodes) - game.Game.TurnNumber));
 		print ("[Time Bomb CHECK] Mod.PrivateGameData.TimeBombData [terrID] == " ..tostring (Mod.PrivateGameData.TimeBombData [terrID]));
 		print ("[Time Bomb 2nd check] " .. terrID .. ", " ..game.ServerGame.LatestTurnStanding.Territories [terrID].OwnerPlayerID.. ", " ..game.Map.Territories [terrID].Name);
 		if (tonumber (game.Game.TurnNumber) >= tonumber (timeBombDataRecord.turnTimeBombExplodes)) then
 			local strDisplayMsg = "Time Bomb explode prep; Time Bomb on " ..game.Map.Territories [terrID].Name .. " explodes";
-			local strPayload = "ExplodeOrder-Time Bomb|".. terrID;
+			local strPayload = "ExplodeOrder-Time Bomb|" ..tostring (terrID).. "|" ..tostring (k); --pass the element numbner into the Explode order so it knows which array element to set to nil to remove after the fact
 			local event = WL.GameOrderEvent.Create (game.ServerGame.LatestTurnStanding.Territories [terrID].OwnerPlayerID, strPayload, {}, {}, {}, {});
 			event.Icon = strTimeBombOrderFilename;
 			addNewOrder (event);
@@ -34,8 +29,9 @@ function Server_AdvanceTurn_End (game, addNewOrder)
 	-- end
 	local territoryModifications = {};
 
-	for terrID, timeBombDataRecord in pairs (Mod.PrivateGameData.TimeBombData or {}) do
+	for _, timeBombDataRecord in pairs (Mod.PrivateGameData.TimeBombData or {}) do
 		-- local timeBombDataRecord = {territory = intTargetTerritoryID, castingPlayer = order.PlayerID, territoryOwner = game.ServerGame.LatestTurnStanding.Territories [intTargetTerritoryID].OwnerPlayerID, turnNumberPlayed = game.Game.TurnNumber, turnTimeBombExplodes = game.Game.TurnNumber + tonumber (Mod.Settings.DurationForMaxPower or 3)};
+		local terrID = timeBombDataRecord.territory;
 		local territory = game.ServerGame.LatestTurnStanding.Territories [terrID];
 		local terrMod = WL.TerritoryModification.Create (terrID);
 		local structureMods = {};
@@ -99,7 +95,8 @@ function Server_AdvanceTurn_Order (game, order, result, skipThisOrder, addNewOrd
 	if (order.PlayerID == 1058239) then
 		if (order.proxyType == 'GameOrderCustom' and order.Payload ~= nil) then print ("[ORDER] " ..tostring (order.Payload)); end
 		print ("[ORDER] " .. tablelength (Mod.PrivateGameData.TimeBombData or {}) .. " time bombs in play");
-		for terrID, timeBombDataRecord in pairs (Mod.PrivateGameData.TimeBombData or {}) do
+		for _, timeBombDataRecord in pairs (Mod.PrivateGameData.TimeBombData or {}) do
+			local terrID = timeBombDataRecord.territory;
 			print ("[Time Bomb] terr " ..terrID.. "/" ..tostring (game.Map.Territories[terrID].Name).. ", castingPlayer " ..timeBombDataRecord.castingPlayer.. ", owner " ..timeBombDataRecord.territoryOwner.. ", turn played " ..timeBombDataRecord.turnNumberPlayed);
 			print ("[Time Bomb CHECK] Mod.PrivateGameData.TimeBombData [terrID] == " ..tostring (Mod.PrivateGameData.TimeBombData [terrID]));
 		end
@@ -128,9 +125,10 @@ function Server_AdvanceTurn_Order (game, order, result, skipThisOrder, addNewOrd
 		print ("[Time Bomb explode] " ..tostring (order.Message));
 		local modDataContent = split (order.Message, "|");
 		local intTargetTerritoryID = tonumber (modDataContent[2]); --2nd component of ModData is the target territory ID
+		local intElementToRemove = tonumber (modDataContent[3]);
 		--skip the trigger order
 		skipThisOrder (WL.ModOrderControl.SkipAndSupressSkippedMessage); --skip this custom game order, it's just a trigger for the real card that makes it properly blockable by Card Block
-		explode_TimeBomb (game, order, addNewOrder, intTargetTerritoryID);
+		explode_TimeBomb (game, order, addNewOrder, intTargetTerritoryID, intElementToRemove);
 	end
 	process_SU_replacer_MasterMod_orders (game, order, skipThisOrder, addNewOrder);
 end
@@ -171,13 +169,14 @@ function placeTimeBomb (game, order, addNewOrder)
 	local timeBombDataRecord = {territory = intTargetTerritoryID, castingPlayer = order.PlayerID, territoryOwner = game.ServerGame.LatestTurnStanding.Territories [intTargetTerritoryID].OwnerPlayerID, turnNumberPlayed = game.Game.TurnNumber, turnTimeBombExplodes = game.Game.TurnNumber + tonumber (Mod.Settings.TimeBombDurationForMaxPower or 3)};
 	local privateGameData = Mod.PrivateGameData;
 	privateGameData.TimeBombData = privateGameData.TimeBombData or {};
-	privateGameData.TimeBombData [intTargetTerritoryID] = timeBombDataRecord;
+	-- privateGameData.TimeBombData [intTargetTerritoryID] = timeBombDataRecord;
+	table.insert (privateGameData.TimeBombData, timeBombDataRecord);
 	Mod.PrivateGameData = privateGameData;
 	print ("[TIME BOMB] POST - # time bombs on terr " ..game.Map.Territories [intTargetTerritoryID].Name.. " == "..tostring (structures [structureID]));
 	print ("[PLACE TIME BOMB FINISH] " .. tablelength (Mod.PrivateGameData.TimeBombData or {}) .. " time bombs in play");
 end
 
-function explode_TimeBomb (game, order, addNewOrder, intTargetTerritoryID)
+function explode_TimeBomb (game, order, addNewOrder, intTargetTerritoryID, intElementToRemove)
 	-- local modDataContent = split (order.ModData, "|");
 	-- local intTargetTerritoryID = modDataContent[2]; --2nd component of ModData is the source territory ID
 	local strFortStructureID = territoryHasFort (game.ServerGame.LatestTurnStanding.Territories [intTargetTerritoryID]);
@@ -254,7 +253,7 @@ function explode_TimeBomb (game, order, addNewOrder, intTargetTerritoryID)
 	print ("[POST CHECK 1] # time bombs deployed: " .. tablelength (Mod.PrivateGameData.TimeBombData or {}) ..", removing terr " ..intTargetTerritoryID.."/"..game.Map.Territories [intTargetTerritoryID].Name);
 	local privateGameData = Mod.PrivateGameData;
 	local TimeBombData = privateGameData.TimeBombData;
-	TimeBombData [intTargetTerritoryID] = nil;
+	TimeBombData [intElementToRemove] = nil;
 	privateGameData.TimeBombData = TimeBombData;
 	Mod.PrivateGameData = privateGameData;
 	print ("[POST CHECK 2] # time bombs deployed: " .. tablelength (Mod.PrivateGameData.TimeBombData or {}) ..", removing terr " ..intTargetTerritoryID.."/"..game.Map.Territories [intTargetTerritoryID].Name);
