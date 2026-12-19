@@ -27,7 +27,7 @@ function Client_PresentConfigureUI (rootParent)
 	UI.CreateLabel (vertCityGrowthFrequency).SetText ("Frequency");
 	sliderCityGrowthFrequency = UI.CreateNumberInputField (vertCityGrowthFrequency).SetSliderMinValue (1).SetSliderMaxValue (20).SetValue (Mod.Settings.CityGrowthFrequency or 1);
 	UI.CreateLabel (vertCityGrowthMaxSize).SetText ("Max size");
-	sliderCityGrowthCap = UI.CreateNumberInputField (vertCityGrowthMaxSize).SetSliderMinValue (1).SetSliderMaxValue (20).SetValue (Mod.Settings.CityGrowthCap or 1);
+	sliderCityGrowthCap = UI.CreateNumberInputField (vertCityGrowthMaxSize).SetSliderMinValue (1).SetSliderMaxValue (20).SetValue (Mod.Settings.CityGrowthCap or 5);
 	UI.CreateLabel (mainUI).SetText ("• Causes cities to automatically increase by " ..tonumber (Mod.Settings.CityGrowthQuantity or 1).. " at a selected frequency up to a max size");
 
 	--Bomb card reduces cities
