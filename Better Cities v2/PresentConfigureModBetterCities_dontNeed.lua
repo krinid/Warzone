@@ -1,4 +1,4 @@
-function PresentModBetterCitiesSettings()
+function PresentModBetterCitiesSettings ()
 	--City def%
 	initialCityWalls = Mod.Settings.CityWallsActive
 	if (Mod.Settings.DefPower ~= nil) then
@@ -27,7 +27,7 @@ function PresentModBetterCitiesSettings()
 	--Distributed starting cities
 	initialCitiesActive = Mod.Settings.StartingCitiesActive
 	initialNumberOfStartingCities = Mod.Settings.NumberOfStartingCities
-	initialWastlandCities = Mod.Settings.WastlandCities
+	initialWastelandCities = Mod.Settings.WastelandCities
 	--Commerce city deployment
 	initialCommerceFree = Mod.Settings.CommerceFreeCityDeploy
 	initialArmyDeployment = Mod.Settings.CityDeployOnly
@@ -38,7 +38,7 @@ function PresentModBetterCitiesSettings()
 	initialEMBActive = Mod.Settings.EMBActive
 	initialEMBPower = Mod.Settings.EMBPower
 
-	--Wastlands and capitals are checked always
+	--Wastelands and capitals are checked always
 
 	if initialCityWalls == nil then
 		initialCityWalls = true
@@ -80,8 +80,8 @@ function PresentModBetterCitiesSettings()
 	if initialNumberOfStartingCities == nil then
 		initialNumberOfStartingCities = 1
 	end
-	if initialWastlandCities == nil then
-		initialWastlandCities = true
+	if initialWastelandCities == nil then
+		initialWastelandCities = true
 	end
 
 	if initialCommerceFree == nil then
@@ -161,46 +161,61 @@ function PresentModBetterCitiesSettings()
 		initialCapitalExtraCities
 	)
 
+	-- foundNewCitiesToggle =
+	-- 	UI.CreateCheckBox(vertlistBetterCities[17]).SetText("Use EMB to found a new city").SetIsChecked(initialEMBActive)
+	textEMBCard = UI.CreateLabel(mainUI).SetText ("- - Found New City card - -").SetColor ("#FFFF00");
+	local horzExpandCityCardNewCityQuantity = UI.CreateHorizontalLayoutGroup (mainUI);
+	textEMBCard = UI.CreateLabel (horzExpandCityCardNewCityQuantity).SetText ("# cities created when card played:").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	-- textEMBCard = UI.CreateLabel(mainUI).SetText("Emergency Blockade Card can create a new city:")
+	sliderEMBCard = UI.CreateNumberInputField (horzExpandCityCardNewCityQuantity).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (initialEMBPower).SetWholeNumbers (true).SetInteractable (true);
+
+	local horzFoundCityCardPiecesNeeded = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzFoundCityCardPiecesNeeded).SetText ("Number of pieces to divide the card into: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	FoundCityCardPiecesNeeded = UI.CreateNumberInputField (horzFoundCityCardPiecesNeeded).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.FoundCityPiecesNeeded or 10).SetWholeNumbers (true).SetInteractable (true);
+
+	local horzFoundCityCardStartPieces = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel(horzFoundCityCardStartPieces).SetText("Pieces given to each player at the start: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	FoundCityCardStartPieces = UI.CreateNumberInputField (horzFoundCityCardStartPieces).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.FoundCityCardStartPieces or 1).SetWholeNumbers (true).SetInteractable (true);
+
+	local horzFoundCityCardPiecesPerTurn = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzFoundCityCardPiecesPerTurn).SetText ("Minimum pieces awarded per turn: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	FoundCityCardPiecesPerTurn = UI.CreateNumberInputField (horzFoundCityCardPiecesPerTurn).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.FoundCityCardPiecesPerTurn or 1).SetWholeNumbers (true).SetInteractable (true);
+
+	local horzFoundCityCardWeight = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzFoundCityCardWeight).SetText("Card weight: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	FoundCityCardWeight = UI.CreateNumberInputField(horzFoundCityCardWeight).SetSliderMinValue (0).SetSliderMaxValue (10).SetWholeNumbers (false).SetValue (Mod.Settings.FoundCityCardWeight or 1).SetInteractable (true);
+
 	-- buildCitiesToggle =
 	-- 	UI.CreateCheckBox(vertlistBetterCities[15]).SetText("Use Block and EMB cards to expand a city").SetIsChecked(
 	-- 	initialBlockCityActive
 	-- )
-	textBlockCard = UI.CreateLabel(vertlistBetterCities[16]).SetText("Blockade and EMB card expands a city by:")
-	sliderBlockCard =
-		UI.CreateNumberInputField(vertlistBetterCities[16]).SetSliderMinValue(1).SetSliderMaxValue(3).SetValue(
-		initialBlockadePower
-	)
+	-- local mainUI = vertlistBetterCities[16];
+	textBlockCard = UI.CreateLabel (mainUI).SetText ("- - Develop Existing City card - -").SetColor ("#FFFF00");
+	local horzDevelopCityCardNewCityQuantity = UI.CreateHorizontalLayoutGroup (mainUI);
+	textBlockCard = UI.CreateLabel (horzDevelopCityCardNewCityQuantity).SetText ("# of cities added when card played").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	-- textBlockCard = UI.CreateLabel(vertlistBetterCities[16]).SetText("Blockade and EMB card expands a city by:")
+	sliderBlockCard = UI.CreateNumberInputField (horzDevelopCityCardNewCityQuantity).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (initialBlockadePower or 1).SetWholeNumbers (true).SetInteractable (true);
 
-	-- foundNewCitiesToggle =
-	-- 	UI.CreateCheckBox(vertlistBetterCities[17]).SetText("Use EMB to found a new city").SetIsChecked(initialEMBActive)
-	textEMBCard = UI.CreateLabel(vertlistBetterCities[18]).SetText("Emergency Blockade Card can create a new city:")
-	sliderEMBCard =
-		UI.CreateNumberInputField(vertlistBetterCities[18]).SetSliderMinValue(1).SetSliderMaxValue(3).SetValue(
-		initialEMBPower
-	)
+	local horzDevelopCityCardPiecesNeeded = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzDevelopCityCardPiecesNeeded).SetText("Number of pieces to divide the card into: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	DevelopCityCardPiecesNeeded = UI.CreateNumberInputField (horzDevelopCityCardPiecesNeeded).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.DevelopCityPiecesNeeded or 10).SetWholeNumbers (true).SetInteractable (true);
 
-	wastelandsToggle =
-		UI.CreateCheckBox(vertlistBetterCities[19]).SetText("Wastlands starts with a neutral city").SetIsChecked(
-		initialWastlandCities
-	)
+	local horzDevelopCityCardStartPieces = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel(horzDevelopCityCardStartPieces).SetText("Pieces given to each player at the start: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	DevelopCityCardStartPieces = UI.CreateNumberInputField (horzDevelopCityCardStartPieces).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.DevelopCityCardStartPieces or 1).SetWholeNumbers (true).SetInteractable (true);
 
-	startingCitiesToggle =
-		UI.CreateCheckBox(vertlistBetterCities[20]).SetText("Distributed player territories starts with a city").SetIsChecked(
-		initialCitiesActive
-	)
+	local horzDevelopCityCardPiecesPerTurn = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzDevelopCityCardPiecesPerTurn).SetText ("Minimum pieces awarded per turn: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	DevelopCityCardPiecesPerTurn = UI.CreateNumberInputField (horzDevelopCityCardPiecesPerTurn).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.DevelopCityCardPiecesPerTurn or 1).SetWholeNumbers (true).SetInteractable (true);
+
+	local horzDevelopCityCardWeight = UI.CreateHorizontalLayoutGroup (mainUI);
+	UI.CreateLabel (horzDevelopCityCardWeight).SetText("Card weight: ").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
+	DevelopCityCardWeight = UI.CreateNumberInputField(horzDevelopCityCardWeight).SetSliderMinValue (0).SetSliderMaxValue (10).SetWholeNumbers (false).SetValue (Mod.Settings.DevelopCityCardWeight or 1).SetInteractable (true);
+
+	wastelandsToggle = UI.CreateCheckBox(vertlistBetterCities[19]).SetText("Wastelands starts with a neutral city").SetIsChecked(initialWastelandCities)
+	startingCitiesToggle = UI.CreateCheckBox(vertlistBetterCities[20]).SetText("Distributed player territories starts with a city").SetIsChecked(initialCitiesActive)
 	textStartingCities = UI.CreateLabel(vertlistBetterCities[21]).SetText("Size of the starting cities:")
-	sliderStartingCities =
-		UI.CreateNumberInputField(vertlistBetterCities[21]).SetSliderMinValue(1).SetSliderMaxValue(5).SetValue(
-		initialNumberOfStartingCities
-	)
-
-	commerceFreeDeployCityToggle =
-		UI.CreateCheckBox(vertlistBetterCities[22]).SetText(
-		"Deploying in a city will give you twice as many armies. But the city level is reduced by 1"
-	).SetIsChecked(initialCommerceFree)
-
-	CityDeployOnlyToggle =
-		UI.CreateCheckBox(vertlistBetterCities[23]).SetText(
-		"All army deployments NOT made in a city of 1 or greater are skipped. Make sure to avoid creating games that can get stuck!"
-	).SetIsChecked(initialArmyDeployment)
+	sliderStartingCities = UI.CreateNumberInputField(vertlistBetterCities[21]).SetSliderMinValue(1).SetSliderMaxValue(5).SetValue(initialNumberOfStartingCities)
+	commerceFreeDeployCityToggle = UI.CreateCheckBox(vertlistBetterCities[22]).SetText("Deploying in a city will give you twice as many armies. But the city level is reduced by 1").SetIsChecked(initialCommerceFree)
+	CityDeployOnlyToggle = UI.CreateCheckBox(vertlistBetterCities[23]).SetText("All army deployments NOT made in a city of 1 or greater are skipped. Make sure to avoid creating games that can get stuck!").SetIsChecked(initialArmyDeployment)
 end

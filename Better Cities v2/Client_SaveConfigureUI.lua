@@ -1,133 +1,45 @@
-function Client_SaveConfigureUI (alert)
-	Mod.Settings.Version = 3
+function Client_SaveConfigureUI (alert, addCard)
+	Mod.Settings.CityWallsActive = cityWallsToggle.GetIsChecked();
+	Mod.Settings.CityWallsPower = math.max (0, sliderDefBonus.GetValue()); -- Convert to decimals from percentage
 
-	-- Mod.Settings.ModGiftGoldEnabled = ModGiftGoldEnabled
-	-- Mod.Settings.ModBetterCitiesEnabled = ModBetterCitiesEnabled
+	Mod.Settings.CityGrowthActive = cityGrowthToggle.GetIsChecked ();
+	Mod.Settings.CityGrowthQuantity = math.max (0, sliderCityGrowthQuantity.GetValue ());
+	Mod.Settings.CityGrowthFrequency = math.max (1, sliderCityGrowthFrequency.GetValue());
+	Mod.Settings.CityGrowthCap = math.max (0, sliderCityGrowthCap.GetValue());
 
-	-- Mod.Settings.SafeStartNumTurns = SafeStartNumberInputField.GetValue()
-	-- if (Mod.Settings.SafeStartNumTurns > 0) then
-	-- 	Mod.Settings.ModSafeStartEnabled = true
-	-- else
-	-- 	Mod.Settings.ModSafeStartEnabled = false
-	-- end
+	Mod.Settings.BombCardReducesCitiesActive = bombCardToggle.GetIsChecked();
+	Mod.Settings.BombcardPower = math.max (0, sliderBombCard.GetValue());
 
-	-- if (ModBetterCitiesEnabled) then
-		SaveModBetterCities()
-	-- end
-end
+	Mod.Settings.PlayerTerrs_StartingCitiesActive = startingCitiesToggle.GetIsChecked();
+	Mod.Settings.PlayerTerrs_StartingCityQuantity = math.max (0, sliderStartingCities.GetValue());
 
-function SaveModBetterCities()
-	Mod.Settings.CityWallsActive = false
-	if (cityWallsToggle.GetIsChecked()) then
-		Mod.Settings.CityWallsActive = true
-		Mod.Settings.DefPower = sliderDefBonus.GetValue() * 0.01 -- Convert to decimals from percentage
-		if (Mod.Settings.DefPower < 0) then
-			Mod.Settings.DefPower = 0
-		elseif (Mod.Settings.DefPower > 100) then
-			Mod.Settings.DefPower = 100
-		end
-	end
+	Mod.Settings.CapitalsActive = capitalsToggle.GetIsChecked();
+	Mod.Settings.CapitalsIdentifyingArmyQuantity = math.max (-1, sliderCapitalsIdentifyingArmyQuantity.GetValue() or -1); --get # that identifies Capitals (terrs with this many armies will become Capitals); permit -1 which indicates to not match against any terrs
+	Mod.Settings.CapitalsExtraStartingCities = math.max (0, sliderCapitalsExtraStartingCities.GetValue() or 10); --assign specified city quantity to Capitals, default 10
+	Mod.Settings.CapitalsExtraStartingArmies = math.max (0, sliderCapitalsExtraStartingArmies.GetValue() or 25); --assign specified army quantity to Capitals, default 25
 
-	Mod.Settings.CityGrowth = false
-	if (cityGrowthToggle.GetIsChecked()) then
-		Mod.Settings.CityGrowth = true
-		Mod.Settings.CityGrowthCap = sliderCityGrowthCap.GetValue()
-		Mod.Settings.CityGrowthFrequency = sliderCityGrowthFrequency.GetValue()
+	Mod.Settings.DevelopCityCardPower = math.max (0, sliderDevelopCityCardNewCityQuantity.GetValue());
+	Mod.Settings.FoundCityCardPower = math.max (0, sliderFoundNewCityCardCityQuantity.GetValue());
 
-		if (Mod.Settings.CityGrowthCap < 1) then
-			Mod.Settings.CityGrowthCap = 1
-		elseif (Mod.Settings.CityGrowthCap > 100) then
-			Mod.Settings.CityGrowthCap = 100
-		end
+	Mod.Settings.WastelandCitiesActive = wastelandsToggle.GetIsChecked();
+	Mod.Settings.WastelandCitiesQuantity = math.max (0, sliderWastelandsStartingCities.GetValue ());
+	Mod.Settings.CityDeploymentBonusActive = commerceFreeDeployCityToggle.GetIsChecked();
+	Mod.Settings.CityDeployOnly = true;
 
-		if (Mod.Settings.CityGrowthFrequency < 1) then
-			Mod.Settings.CityGrowthFrequency = 1
-		elseif (Mod.Settings.CityGrowthFrequency > 100) then
-			Mod.Settings.CityGrowthFrequency = 100
-		end
+	Mod.Settings.CityDeploymentBonusPercent = sliderCityDeploymentBonusPercent.GetValue ();
+	Mod.Settings.CityDeploymentBonusNumCitiesReduced = sliderCityDeploymentBonusNumCitiesReduced.GetValue ();
 
-		Mod.Settings.CityGrowthPower = 1 --For now, a host can't change this value but we might open it up in the future.
-	end
+	Mod.Settings.FoundCityCardPiecesNeeded = FoundCityCardPiecesNeeded.GetValue ();
+	Mod.Settings.FoundCityCardStartPieces = FoundCityCardStartPieces.GetValue ();
+	Mod.Settings.FoundCityCardPiecesPerTurn = FoundCityCardPiecesPerTurn.GetValue ();
+	Mod.Settings.FoundCityCardWeight = FoundCityCardWeight.GetValue ();
+	local strFoundCityCardDesc = "Play this card to create a new city on a territory that doesn't have any cities yet. " ..tostring (Mod.Settings.FoundNewCityPower).. " new cities will be created.";
+	Mod.Settings.FoundCityCardID = addCard ("Found City Card", strFoundCityCardDesc, "Better Cities v2 Found New City.png", Mod.Settings.FoundCityCardPiecesNeeded, Mod.Settings.FoundCityCardPiecesPerTurn, Mod.Settings.FoundCityCardStartPieces, Mod.Settings.FoundCityCardWeight);
 
-	Mod.Settings.BombcardActive = false
-	if (bombCardToggle.GetIsChecked()) then
-		Mod.Settings.BombcardActive = bombCardToggle.GetIsChecked()
-		Mod.Settings.BombcardPower = sliderBombCard.GetValue()
-		if (Mod.Settings.BombcardPower < 1) then
-			Mod.Settings.BombcardPower = 1
-		end
-		if (Mod.Settings.BombcardPower > 10) then
-			Mod.Settings.BombcardPower = 10
-		end
-	end
-
-	Mod.Settings.StartingCitiesActive = false
-	if (startingCitiesToggle.GetIsChecked()) then
-		Mod.Settings.StartingCitiesActive = true
-		Mod.Settings.NumberOfStartingCities = sliderStartingCities.GetValue()
-		if (Mod.Settings.NumberOfStartingCities < 1) then
-			Mod.Settings.NumberOfStartingCities = 1
-		end
-		if (Mod.Settings.NumberOfStartingCities > 10) then
-			Mod.Settings.NumberOfStartingCities = 10
-		end
-	end
-
-	Mod.Settings.CustomSenarioCapitals = -1
-	if (capitalsToggle.GetIsChecked()) then
-		Mod.Settings.CustomSenarioCapitals = sliderCapitals.GetValue()
-		if (Mod.Settings.CustomSenarioCapitals < 0) then
-			Mod.Settings.CustomSenarioCapitals = 0
-		end
-		if (Mod.Settings.CustomSenarioCapitals > 1000) then
-			Mod.Settings.CustomSenarioCapitals = 1000
-		end
-
-		Mod.Settings.CapitalExtraStartingCities = sliderExtraCityCapitals.GetValue()
-		if (Mod.Settings.CapitalExtraStartingCities < 0) then
-			Mod.Settings.CustomSenarioCapitals = 0
-		end
-		if (Mod.Settings.CapitalExtraStartingCities > 100) then
-			Mod.Settings.CustomSenarioCapitals = 100
-		end
-	end
-
-	Mod.Settings.BlockadeBuildCityActive = true
-	-- if (buildCitiesToggle.GetIsChecked()) then
-		Mod.Settings.BlockadeBuildCityActive = true
-		Mod.Settings.BlockadePower = sliderBlockCard.GetValue()
-		if (Mod.Settings.BlockadePower < 1) then
-			Mod.Settings.BlockadePower = 1
-		end
-		-- if (Mod.Settings.BlockadePower > 10) then
-		-- 	Mod.Settings.BlockadePower = 10
-		-- end
-	-- end
-
-	Mod.Settings.EMBActive = true
-	-- if (foundNewCitiesToggle.GetIsChecked()) then
-		Mod.Settings.EMBActive = true
-		Mod.Settings.EMBPower = sliderEMBCard.GetValue()
-		if (Mod.Settings.EMBPower < 1) then
-			Mod.Settings.EMBPower = 1
-		end
-		if (Mod.Settings.EMBPower > 10) then
-			Mod.Settings.EMBPower = 10
-		end
-	-- end
-
-	Mod.Settings.WastlandCities = false
-	if (wastelandsToggle.GetIsChecked()) then
-		Mod.Settings.WastlandCities = wastelandsToggle.GetIsChecked()
-	end
-
-	Mod.Settings.CommerceFreeCityDeploy = false
-	if (commerceFreeDeployCityToggle.GetIsChecked()) then
-		Mod.Settings.CommerceFreeCityDeploy = commerceFreeDeployCityToggle.GetIsChecked()
-	end
-	Mod.Settings.CityDeployOnly = false
-
-	if (CityDeployOnlyToggle.GetIsChecked()) then
-		Mod.Settings.CityDeployOnly = true
-	end
+	Mod.Settings.DevelopCityCardPiecesNeeded = DevelopCityCardPiecesNeeded.GetValue ();
+	Mod.Settings.DevelopCityCardStartPieces = DevelopCityCardStartPieces.GetValue ();
+	Mod.Settings.DevelopCityCardPiecesPerTurn = DevelopCityCardPiecesPerTurn.GetValue ();
+	Mod.Settings.DevelopCityCardWeight = DevelopCityCardWeight.GetValue ();
+	local strDevelopCityCardDesc = "Play this card to develop an existing city. " ..tostring (Mod.Settings.DevelopExistingCity).. " cities will be added.";
+	Mod.Settings.DevelopCityCardID = addCard ("Develop City Card", strDevelopCityCardDesc, "Better Cities v2 Develop Existing City.png", Mod.Settings.DevelopCityCardPiecesNeeded, Mod.Settings.DevelopCityCardPiecesPerTurn, Mod.Settings.DevelopCityCardStartPieces, Mod.Settings.DevelopCityCardWeight);
 end

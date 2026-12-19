@@ -1,1 +1,1 @@
-Adds a new way to chat in the game as well as mod-compatibility for the selected mods!
+Introduces new mechanics for managing cities. New cards are used to create new cities or develop existing cities. City Walls add protection for cities and bombs. Bombs can be used to destroy cities. Deployments can be restricted to cities and/or offer bonus deployments when deploying in cities.
