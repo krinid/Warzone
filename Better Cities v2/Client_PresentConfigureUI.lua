@@ -12,8 +12,8 @@ function Client_PresentConfigureUI (rootParent)
 	cityWallsToggle = UI.CreateCheckBox (horzCityWalls).SetText ("City Walls: ").SetIsChecked (Mod.Settings.CityWallsActive == nil and true or Mod.Settings.CityWallsActive);
 	textDefBonus = UI.CreateLabel (horzCityWalls).SetText ("% bonus per city");
 	sliderDefBonus = UI.CreateNumberInputField (horzCityWalls).SetSliderMinValue (0).SetSliderMaxValue (100).SetValue (Mod.Settings.CityWallsPower or 10);
-	UI.CreateLabel(mainUI).SetText ("• City Walls provides a defensive bonus to a territory");
-	UI.CreateLabel(mainUI).SetText ("• eg: 1 city configured for 10% extra defence, 2 cities provides 20%, 3 cities provides 30%");
+	UI.CreateLabel (mainUI).SetText ("• City Walls provides a defensive bonus to a territory");
+	UI.CreateLabel (mainUI).SetText ("• eg: 1 city configured for 10% extra defence, 2 cities provides 20%, 3 cities provides 30%");
 
 	--Natural city growth
 	UI.CreateHorizontalLayoutGroup (mainUI); --blank line
@@ -28,20 +28,20 @@ function Client_PresentConfigureUI (rootParent)
 	sliderCityGrowthFrequency = UI.CreateNumberInputField (vertCityGrowthFrequency).SetSliderMinValue (1).SetSliderMaxValue (20).SetValue (Mod.Settings.CityGrowthFrequency or 1);
 	UI.CreateLabel (vertCityGrowthMaxSize).SetText ("Max size");
 	sliderCityGrowthCap = UI.CreateNumberInputField (vertCityGrowthMaxSize).SetSliderMinValue (1).SetSliderMaxValue (20).SetValue (Mod.Settings.CityGrowthCap or 1);
-	UI.CreateLabel(mainUI).SetText ("• Causes cities to automatically increase by " ..tonumber (Mod.Settings.CityGrowthQuantity or 1).. " at a selected frequency up to a max size");
+	UI.CreateLabel (mainUI).SetText ("• Causes cities to automatically increase by " ..tonumber (Mod.Settings.CityGrowthQuantity or 1).. " at a selected frequency up to a max size");
 
 	--Bomb card reduces cities
 	UI.CreateHorizontalLayoutGroup (mainUI); --blank line
 	horzBombCard = UI.CreateHorizontalLayoutGroup (mainUI);
 	bombCardToggle = UI.CreateCheckBox (horzBombCard).SetText ("Bomb card reduces city quantity by").SetIsChecked (Mod.Settings.BombCardReducesCitiesActive == nil and true or Mod.Settings.BombCardReducesCitiesActive);
-	sliderBombCard = UI.CreateNumberInputField (horzBombCard).SetSliderMinValue (0).SetSliderMaxValue (10).SetValue (Mod.Settings.BombcardPower);
-	UI.CreateLabel(mainUI).SetText ("• Causes Bomb cards to destroy cities");
-	UI.CreateLabel(mainUI).SetText ("• Armies cannot be harmed by a Bomb card while cities remain on a territory");
+	sliderBombCard = UI.CreateNumberInputField (horzBombCard).SetSliderMinValue (0).SetSliderMaxValue (10).SetValue (Mod.Settings.BombcardPower or 1);
+	UI.CreateLabel (mainUI).SetText ("• Causes Bomb cards to destroy cities");
+	UI.CreateLabel (mainUI).SetText ("• Armies cannot be harmed by a Bomb card while cities remain on a territory");
 
 	---Capitals - identify an army count that signifies a Capital, and all terrs with this count get assigned a specified # of cities and army @ game start
 	UI.CreateHorizontalLayoutGroup (mainUI); --blank line
 	capitalsToggle = UI.CreateCheckBox (mainUI).SetText ("Capitals").SetIsChecked (Mod.Settings.CapitalsActive == nil and true or Mod.Settings.CapitalsActive);
-	UI.CreateLabel(mainUI).SetText ("• Capitals are starting territories that have a set number of armies at the begining of a game");
+	UI.CreateLabel (mainUI).SetText ("• Capitals are starting territories that have a set number of armies at the begining of a game");
 	horzCapitalsIdentifyingArmyQuantity = UI.CreateHorizontalLayoutGroup (mainUI);
 	UI.CreateLabel (horzCapitalsIdentifyingArmyQuantity).SetText ("# armies to signify a Capital")
 	sliderCapitalsIdentifyingArmyQuantity = UI.CreateNumberInputField (horzCapitalsIdentifyingArmyQuantity).SetSliderMinValue (0).SetSliderMaxValue (15).SetValue (Mod.Settings.CapitalsIdentifyingArmyQuantity or -1);
@@ -50,11 +50,11 @@ function Client_PresentConfigureUI (rootParent)
 	horzCapitalsExtraStartingCities = UI.CreateHorizontalLayoutGroup (mainUI);
 	UI.CreateLabel (horzCapitalsExtraStartingCities).SetText ("Capitals starts with this many cities");
 	sliderCapitalsExtraStartingCities = UI.CreateNumberInputField (horzCapitalsExtraStartingCities).SetSliderMinValue (0).SetSliderMaxValue (10).SetValue (Mod.Settings.CapitalsExtraStartingCities or 10);
-	UI.CreateLabel(mainUI).SetText ("• Capitals will start the game with the # of cities specified here");
+	UI.CreateLabel (mainUI).SetText ("• Capitals will start the game with the # of cities specified here");
 	horzCapitalsExtraStartingArmies = UI.CreateHorizontalLayoutGroup (mainUI);
 	UI.CreateLabel (horzCapitalsExtraStartingArmies).SetText ("Capitals starts with this many armies");
 	sliderCapitalsExtraStartingArmies = UI.CreateNumberInputField (horzCapitalsExtraStartingArmies).SetSliderMinValue (0).SetSliderMaxValue (10).SetValue (Mod.Settings.CapitalsExtraStartingArmies or 25);
-	UI.CreateLabel(mainUI).SetText ("• Capitals will start the game with the # of cities specified here");
+	UI.CreateLabel (mainUI).SetText ("• Capitals will start the game with the # of cities specified here");
 
 	--City Deployment Bonus
 	UI.CreateHorizontalLayoutGroup (mainUI); --blank line
@@ -78,14 +78,14 @@ function Client_PresentConfigureUI (rootParent)
 	local horzWastelandsGetCities = UI.CreateHorizontalLayoutGroup (mainUI);
 	wastelandsToggle = UI.CreateCheckBox (horzWastelandsGetCities).SetText ("Wastelands start with cities").SetIsChecked (Mod.Settings.WastelandCitiesActive);
 	sliderWastelandsStartingCities = UI.CreateNumberInputField (horzWastelandsGetCities).SetSliderMinValue (0).SetSliderMaxValue (10).SetValue (Mod.Settings.WastelandCitiesQuantity or 1);
-	UI.CreateLabel(mainUI).SetText ("• Each player's starting territories will receive this many cities at start of game");
+	UI.CreateLabel (mainUI).SetText ("• Each player's starting territories will receive this many cities at start of game");
 
 	--Player start terrs get cities
 	UI.CreateHorizontalLayoutGroup (mainUI); --blank line
 	local horzPlayerStartTerrsGetCities = UI.CreateHorizontalLayoutGroup (mainUI);
 	startingCitiesToggle = UI.CreateCheckBox (horzPlayerStartTerrsGetCities).SetText ("Distributed player territories start with cities").SetIsChecked (Mod.Settings.PlayerTerrs_StartingCitiesActive ~= nil and true or Mod.Settings.PlayerTerrs_StartingCitiesActive);
 	sliderStartingCities = UI.CreateNumberInputField (horzPlayerStartTerrsGetCities).SetSliderMinValue (0).SetSliderMaxValue (10).SetValue (Mod.Settings.PlayerTerrs_StartingCityQuantity or 1);
-	UI.CreateLabel(mainUI).SetText ("• Each player's starting territories will receive this many cities at start of game");
+	UI.CreateLabel (mainUI).SetText ("• Each player's starting territories will receive this many cities at start of game");
 
 	--Found New City card
 	UI.CreateHorizontalLayoutGroup (mainUI); --blank line
@@ -115,7 +115,7 @@ function Client_PresentConfigureUI (rootParent)
 	--Develop Existing City card
 	UI.CreateHorizontalLayoutGroup (mainUI); --blank line
 	UI.CreateLabel (mainUI).SetText ("- - Develop Existing City card - -").SetColor ("#FFFF00");
-	UI.CreateLabel(mainUI).SetText ("• Increases the # of cities on a territory you own that already has cities on it");
+	UI.CreateLabel (mainUI).SetText ("• Increases the # of cities on a territory you own that already has cities on it");
 	local horzDevelopCityCardNewCityQuantity = UI.CreateHorizontalLayoutGroup (mainUI);
 	UI.CreateLabel (horzDevelopCityCardNewCityQuantity).SetText ("# of cities added when card played").SetPreferredWidth (290).SetAlignment (WL.TextAlignmentOptions.Left);
 	sliderDevelopCityCardNewCityQuantity = UI.CreateNumberInputField (horzDevelopCityCardNewCityQuantity).SetSliderMinValue (1).SetSliderMaxValue (10).SetValue (Mod.Settings.DevelopCityCardPower or 1).SetWholeNumbers (true).SetInteractable (true);
