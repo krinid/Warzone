@@ -1564,7 +1564,7 @@ function pestilenceCheckboxClicked()
 		-- Add a weight setting for the Pestilence card
 		horzPestilenceWeight = UI.CreateHorizontalLayoutGroup (UIcontainer);
 		UI.CreateLabel (horzPestilenceWeight).SetText("Card weight: ");
-		PestilenceCardWeight=1.0;Mod.Settings.PestilenceCardWeight=1.0;
+		-- PestilenceCardWeight=1.0;Mod.Settings.PestilenceCardWeight=1.0;
 		PestilenceCardWeight = UI.CreateNumberInputField (horzPestilenceWeight).SetSliderMinValue(0).SetSliderMaxValue(10).SetWholeNumbers(false).SetValue(Mod.Settings.PestilenceCardWeight).SetInteractable(true);
 	end
 end

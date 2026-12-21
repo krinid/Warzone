@@ -1260,6 +1260,11 @@ function process_game_orders_AttackTransfers (game, gameOrder, result, skip, add
 
 					local newAttackingArmiesKilled = math.floor(result.AttackingArmiesKilled.NumArmies*Mod.Settings.QuicksandAttackerDamageTakenModifier+0.5);
 					local newDefendingArmiesKilled = math.floor(result.DefendingArmiesKilled.NumArmies*Mod.Settings.QuicksandDefenderDamageTakenModifier+0.5);
+					--&&& update this to use the proper math:   (b/c Att&DefArmiesKilled can round down [even to 0] and multiplying by the modifiers will lose the effect of any decimals in the original damage calc)
+						--	local DefensePower = DefendingTerritory.NumArmies.DefensePower;
+						--  local AttackDamage = math.floor (AttackPower * game.Settings.OffenseKillRate * totalAttackerAttackPowerPercentage + 0.5);
+						--  local DefenseDamage = math.floor (DefensePower * game.Settings.DefenseKillRate * totalDefenderDefensePowerPercentage + 0.5);
+
 					--calc damage above and beyond what's required to kill armies on the target territory, and apply that to specials on the territory
 					--minimally, destroy the Quicksand special if all armies reach 0 so that won't be what stops the territory from being captured (but another special might)
 					local intAdditionalDamageToSpecials = newDefendingArmiesKilled - game.ServerGame.LatestTurnStanding.Territories[gameOrder.To].NumArmies.NumArmies;

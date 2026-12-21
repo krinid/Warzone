@@ -33,13 +33,13 @@ function Client_SaveConfigureUI (alert, addCard)
 	Mod.Settings.FoundCityCardStartPieces = FoundCityCardStartPieces.GetValue ();
 	Mod.Settings.FoundCityCardPiecesPerTurn = FoundCityCardPiecesPerTurn.GetValue ();
 	Mod.Settings.FoundCityCardWeight = FoundCityCardWeight.GetValue ();
-	local strFoundCityCardDesc = "Play this card to create a new city on a territory that doesn't have any cities yet. " ..tostring (Mod.Settings.FoundNewCityPower).. " new cities will be created.";
+	local strFoundCityCardDesc = "Play this card to create a new city on a territory that doesn't have any cities yet. " ..tostring (Mod.Settings.FoundCityCardPower).. " new cities will be created.";
 	Mod.Settings.FoundCityCardID = addCard ("Found City Card", strFoundCityCardDesc, "Better Cities v2 Found New City.png", Mod.Settings.FoundCityCardPiecesNeeded, Mod.Settings.FoundCityCardPiecesPerTurn, Mod.Settings.FoundCityCardStartPieces, Mod.Settings.FoundCityCardWeight);
 
 	Mod.Settings.DevelopCityCardPiecesNeeded = DevelopCityCardPiecesNeeded.GetValue ();
 	Mod.Settings.DevelopCityCardStartPieces = DevelopCityCardStartPieces.GetValue ();
 	Mod.Settings.DevelopCityCardPiecesPerTurn = DevelopCityCardPiecesPerTurn.GetValue ();
 	Mod.Settings.DevelopCityCardWeight = DevelopCityCardWeight.GetValue ();
-	local strDevelopCityCardDesc = "Play this card to develop an existing city. " ..tostring (Mod.Settings.DevelopExistingCity).. " cities will be added.";
+	local strDevelopCityCardDesc = "Play this card to develop an existing city. " ..tostring (Mod.Settings.DevelopCityCardPower).. " cities will be added.";
 	Mod.Settings.DevelopCityCardID = addCard ("Develop City Card", strDevelopCityCardDesc, "Better Cities v2 Develop Existing City.png", Mod.Settings.DevelopCityCardPiecesNeeded, Mod.Settings.DevelopCityCardPiecesPerTurn, Mod.Settings.DevelopCityCardStartPieces, Mod.Settings.DevelopCityCardWeight);
 end
