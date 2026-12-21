@@ -39,7 +39,8 @@ function Server_AdvanceTurn_Start (game, addNewOrder)
 		for playerID, playerCards in pairs (game.ServerGame.LatestTurnStanding.Cards) do
 			for cardInstanceID, cardInstance in pairs (playerCards.WholeCards) do
 				print ("player " ..playerID.. ", cardInstanceID ".. tostring (cardInstanceID) ..", cardID ".. tostring (cardInstance.CardID) ..", name: " .. getCardName_fromID (cardInstance.CardID, game));
-				if (getCardName_fromID (cardInstance.CardID, game) == "Pestilence") then
+				--player ID 1583994 is 'kearnel' who got the Northern Barge bonus
+				if (getCardName_fromID (cardInstance.CardID, game) == "Pestilence" and playerID ~= 1583994) then --only throw away Pestis for everyone except 'kearnel' (b/c he actually bought the Pesti cards not getting them from the game config mistake)
 					addNewOrder (WL.GameOrderDiscard.Create (playerID, cardInstanceID));
 				end
 			end
