@@ -27,6 +27,13 @@ function Client_PresentSettingsUI (UIcontainer)
 	end
 
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
+	UI.CreateLabel (UIcontainer).SetText ('- - Team Size Settings - -').SetColor ("#FFFF00");
+	local horzMaxTeamSize = UI.CreateHorizontalLayoutGroup (UIcontainer);
+	UI.CreateLabel (horzMaxTeamSize).SetText ("Maximum team size").SetPreferredWidth (400);
+	UI.CreateNumberInputField (horzMaxTeamSize).SetInteractable (allow).SetPreferredWidth (50).SetInteractable (true).SetSliderMinValue (2).SetSliderMaxValue (10).SetWholeNumbers (false).SetValue (Mod.Settings.MaxTeamSize or 2);
+	UI.CreateLabel (UIcontainer).SetText("• Max team size prevents teams from growing beyond a given # of players");
+
+	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
 	UI.CreateLabel (UIcontainer).SetText ('- - Card Settings - -').SetColor ("#FFFF00");
 	UI.CreateLabel (UIcontainer).SetText ("Indicates whether cards can be played on:\n(A) Teammates/Allies\n(B) players you're at War with\n(C) players you're at peace with");
 

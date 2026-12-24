@@ -5,8 +5,8 @@ function Client_GameRefresh (game)
 	local boolVTWstatus = VTWvoteIsActive_refresh (game);
 	local boolVTWvote = Mod.PublicGameData.VoteToWin_Votes and Mod.PublicGameData.VoteToWin_Votes [game.Us.ID] or false;
 
-	--popup message to local user if VTW is active, inform them how to Vote and what it means
-	if (boolVTWstatus.Result == true and boolVTWvote == false and boolVTWpendingMessageDisplayed == false) then
+	--popup message to local user if VTW is active, inform them how to Vote and what it means; only display if game isn't over already (game.Game.State == WL.State.Finished means the game is over)
+	if (boolVTWstatus.Result == true and boolVTWvote == false and boolVTWpendingMessageDisplayed == false and game.Game.State ~= WL.GameState.Finished) then
 		UI.Alert ("Vote to Win has activated - if all remaining players agree, the game will end\n\nClick Game/Vote to Win to cast your vote");
 		boolVTWpendingMessageDisplayed = true; --don't show again until page is reloaded
 	end

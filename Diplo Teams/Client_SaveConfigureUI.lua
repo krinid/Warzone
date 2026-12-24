@@ -20,6 +20,8 @@ function Client_SaveConfigureUI (alert)
 	-- 	Mod.Settings.PublicAllies = true;
 	-- end
 
+	Mod.Settings.MaxTeamSize = NIFmaxTeamSize.GetValue () or 2;
+
 	Mod.Settings.SanctionCardRequireWar = inputSanctionCardRequireWar.GetIsChecked();
 	if (Mod.Settings.SanctionCardRequireWar == nil) then 	Mod.Settings.SanctionCardRequireWar = true; end
 	Mod.Settings.SanctionCardRequirePeace = inputSanctionCardRequirePeace.GetIsChecked();

@@ -14,6 +14,7 @@ function Server_AdvanceTurn_Start (game, addNewOrder)
 
 	--code War.App Team/Alliance relationships
 	ExecuteTeamChanges (game, addNewOrder);
+	ExecutePlayerInvites (game, addNewOrder);
 	CleanUpRequests (game);
 
 	--if there are pending announcement events, add them here
@@ -31,10 +32,214 @@ function Server_AdvanceTurn_Start (game, addNewOrder)
 	Mod.PublicGameData = publicGameData;
 end
 
---Executes every team change that was fully accepted.  We do it when the turn advances rather than the moment everyone accepted, so that teams never change while players are still entering their orders.
+--return a table that can be used to re-add all of a player's cards and card pieces after they lose them from abandoning a team
+--all cards to be returned as appropriate # of card pieces relative to each card to represent the # of whole cards & # of card pieces that player possesses
+--FUTURE STATE: parameter tblCardPiecesNEW is a table of card pieces; can be nil and will be created anew, or passed in with existing elements defined (other players' card pieces) and this will add playerID's card pieces to the table
+function getPlayerCards (game, playerID, tblCardPiecesNEW)
+	local tblCardPiecesOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].Pieces or {};
+	local tblWholeCardsOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].WholeCards or {};
+	-- local eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName(game, playerID) .. ' retains their cards/pieces');
+	-- eventAssignCards.Icon = "Diplo Teams_order_40x40";
+
+	-- local tblCardPiecesNEW = {};
+	if (tblCardPiecesNEW == nil) then tblCardPiecesNEW = {}; end
+	tblCardPiecesNEW[playerID] = {};
+
+	-- re-add card pieces
+	for cardID, pieces in pairs (tblCardPiecesOLD) do
+		tblCardPiecesNEW[playerID][cardID] = pieces;
+	end
+
+	-- re-add wholecards as pieces
+	for cardInstanceID, cardInstance in pairs (tblWholeCardsOLD) do
+		local cardID = cardInstance.CardID;
+		local numPieces = game.Settings.Cards[cardID].NumPieces;
+
+		if (tblCardPiecesNEW[playerID][cardID] == nil) then
+			tblCardPiecesNEW[playerID][cardID] = 0;
+		end
+		tblCardPiecesNEW[playerID][cardID] = tblCardPiecesNEW[playerID][cardID] + numPieces;
+	end
+
+	-- eventAssignCards.AddCardPiecesOpt = tblCardPiecesNEW;
+	-- return (eventAssignCards);
+	return (tblCardPiecesNEW);
+end
+
+--player playerID to leave their current team; boolRetainCards==true indicates that they will not lose their cards when leaving the team (the cards will be re-added after they leave)
+function processTeamAbandon (game, addNewOrder, playerID, boolRetainCards)
+	--players leaving a team get their own event, since they're not joining anyone
+	local eventLeaveTeam = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' left their team');
+	local eventAssignCards = nil;
+
+	--should be true if a player leaves a team where they are the last remaining active member (exclude AI, boots, elims)
+	if (boolRetainCards == true) then
+		eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName(game, playerID) .. ' retains their cards/pieces');
+		local tblCardPiecesNEW = getPlayerCards (game, playerID, nil);
+		eventAssignCards.Icon = "Diplo Teams_order_40x40";
+		eventAssignCards.AddCardPiecesOpt = tblCardPiecesNEW;
+	end
+
+	eventLeaveTeam.AssignTeamOpt = { [playerID] = NoTeam };
+	eventLeaveTeam.Icon = "Diplo Teams_order_40x40";
+	addNewOrder (eventLeaveTeam);
+	if (eventAssignCards ~= nil) then addNewOrder (eventAssignCards); end
+end
+
+--executes all accepted player invites; implement when turn advances
+function ExecutePlayerInvites (game, addNewOrder)
+	local priv = Mod.PrivateGameData;
+	local invites = priv.AcceptedPlayerInvites;
+
+	if (invites == nil or count (invites) == 0) then return; end;
+
+	local groups = {};
+	local teamIDs = {};
+	local maxTeamSize = Mod.Settings.MaxTeamSize or 10000; --no setting means not defined, which means no limit (so just use 10000 b/c it's bigger than any WZ will ever be)
+
+	--Group invitations by destination team
+	--invites table: key=playerID, value=teamID
+	for playerID,teamID in pairs (invites) do
+		if (teamID ~= NoTeam) then
+			if (groups [teamID] == nil) then
+				groups [teamID] = {};
+				table.insert (teamIDs, teamID);
+			end
+			table.insert (groups [teamID], playerID);
+		end
+	end
+
+	--Process each destination team
+	for _,teamID in ipairs (sortedCopy (teamIDs)) do
+		local standing = LatestStanding (game);
+		local existingMembers = getTeamMembers (game, teamID, standing);
+		print ('Team:', teamID, 'Existing members:', table.concat (existingMembers, ', '));
+		local playerIDs = {};
+		local accepted = {};
+		-- local included = {};
+		local assign = {};
+		local tblCardPiecesNEW = nil;
+
+		--Add existing team members first
+		for _,playerID in ipairs (existingMembers) do
+			table.insert (playerIDs, playerID);
+		-- 	included [playerID] = true;
+		end
+
+		--Process invitees in order, up to maximum team size
+		for _,playerID in ipairs (groups [teamID]) do
+			-- if (not included [playerID]) then
+			print ("[][] Team " ..teamID.. ", count " ..count (playerIDs));
+			if (count (playerIDs) < maxTeamSize) then
+				table.insert (playerIDs, playerID);
+				table.insert (accepted, playerID);
+				-- included [playerID] = true;
+			else
+				local event = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' could not join the team alliance: maximum team size reached');
+				event.Icon = "Diplo Teams_order_40x40";
+				addNewOrder (event);
+			end
+			-- end
+		end
+
+		--Only replace the team if at least one invitation was accepted
+		if (#accepted > 0) then
+
+			--Capture card pieces individually for every existing team member
+			for _,playerID in ipairs (existingMembers) do
+				tblCardPiecesNEW = getPlayerCards (game, playerID, tblCardPiecesNEW);
+			end
+
+			--Accepted invitees leave their previous teams, if applicable
+			for _,playerID in ipairs (accepted) do
+				if (TeamOfPlayer (game, playerID, standing) ~= NoTeam) then
+					processTeamAbandon (game, addNewOrder, playerID, false);
+				end
+			end
+
+			--Allocate a new team ID
+			local newTeamID = NewTeamID (game);
+
+			--Assign existing members and accepted invitees to the new team
+			for _,playerID in ipairs (playerIDs) do
+				assign [playerID] = newTeamID;
+			end
+
+			local event = WL.GameOrderEvent.Create (playerIDs[1], PlayerNames (game, playerIDs) .. ' have formed a team alliance');
+			event.AssignTeamOpt = assign;
+			event.Icon = "Diplo Teams_order_40x40";
+			addNewOrder (event);
+
+			--Restore each existing member's cards/pieces to that same player
+			if (tblCardPiecesNEW ~= nil) then
+				local eventAssignCards = WL.GameOrderEvent.Create (existingMembers[1], 'Team alliance retains its cards/pieces');
+				eventAssignCards.AddCardPiecesOpt = tblCardPiecesNEW;
+				eventAssignCards.Icon = "Diplo Teams_order_40x40";
+				addNewOrder (eventAssignCards);
+			end
+		end
+	end
+
+	priv.AcceptedPlayerInvites = nil;
+	Mod.PrivateGameData = priv;
+end
+
+--executes every team change that was fully accepted; do it on turn advances rather than the moment everyone accepted, so teams never change while players are entering orders
 function ExecuteTeamChanges (game, addNewOrder)
 	local priv = Mod.PrivateGameData;
 	local changes = priv.AcceptedTeamChanges;
+
+	if (changes == nil or count (changes) == 0) then return; end;
+
+	--Group everyone moving onto the same team together so that forming a team reads as one event.
+	local groups = {};
+	local teamIDs = {};
+	local leaving = {};
+
+	for playerID,teamID in pairs (changes) do
+		if (teamID == NoTeam) then
+			table.insert (leaving, playerID);
+		else
+			if (groups [teamID] == nil) then
+				groups [teamID] = {};
+				table.insert (teamIDs, teamID);
+			end
+			table.insert (groups [teamID], playerID);
+		end
+	end
+
+	--used only for testing at this point in time 2026/10/02
+	--future state: (A) players leaving a team get their own event, since they're not joining anyone; (B) inviting a new player to an existing team, existing members of the target team retain their cards
+	local boolRetainCards = true; --false; --true;
+
+	--players leaving a team get their own event, since they're not joining anyone
+	for _,playerID in ipairs (sortedCopy (leaving)) do
+		processTeamAbandon (game, addNewOrder, playerID, boolRetainCards)
+	end
+
+	for _,teamID in ipairs (sortedCopy (teamIDs)) do
+		local playerIDs = sortedCopy (groups [teamID]);
+
+		local assign = {};
+		for _,playerID in ipairs (playerIDs) do
+			assign [playerID] = teamID;
+		end
+
+		local event = WL.GameOrderEvent.Create (playerIDs[1], PlayerNames (game, playerIDs) .. ' have formed a team alliance');
+		event.AssignTeamOpt = assign;
+		event.Icon = "Diplo Teams_order_40x40";
+		addNewOrder (event);
+	end
+
+	priv.AcceptedTeamChanges = nil;
+	Mod.PrivateGameData = priv;
+end
+
+--executes every team change that was fully accepted; do it on turn advances rather than the moment everyone accepted, so teams never change while players are entering orders
+function ExecuteTeamChanges_ORIG (game, addNewOrder)
+	local priv = Mod.PrivateGameData;
+	local changes = priv.AcceptedTeamChanges;
+
 	if (changes == nil or count (changes) == 0) then return; end;
 
 	--Group everyone moving onto the same team together so that forming a team reads as one event.
@@ -88,6 +293,7 @@ function ExecuteTeamChanges (game, addNewOrder)
 			end
 
 			eventAssignCards.AddCardPiecesOpt = tblCardPiecesNEW;
+			-- event.AddCardPiecesOpt = tblCardPiecesNEW;
 		end
 
 		event.AssignTeamOpt = { [playerID] = NoTeam };
@@ -95,8 +301,6 @@ function ExecuteTeamChanges (game, addNewOrder)
 		addNewOrder (event);
 		if (eventAssignCards ~= nil) then addNewOrder (eventAssignCards); end
 	end
-
-
 
 	for _,teamID in ipairs (sortedCopy (teamIDs)) do
 		local playerIDs = sortedCopy (groups [teamID]);

@@ -44,11 +44,11 @@ function Client_PresentConfigureUI (rootParent)
 	UI.CreateLabel (UIcontainer).SetText ('- - Join/Depart Team Settings - -').SetColor ("#FFFF00");
 	local horzMaxJoins = UI.CreateHorizontalLayoutGroup (UIcontainer);
 	UI.CreateLabel (horzMaxJoins).SetText ("Max team joins per player per game").SetPreferredWidth (400);
-	UI.CreateNumberInputField (horzMaxJoins).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamJoinsPerPlayer or -1).SetPreferredWidth (50);
+	UI.CreateNumberInputField (horzMaxJoins).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamJoinsPerPlayer or -1).SetPreferredWidth (50).SetInteractable (false);
 
 	local horzMaxDepartures = UI.CreateHorizontalLayoutGroup (UIcontainer);
 	UI.CreateLabel (horzMaxDepartures).SetText ("Max team departures per player per game").SetPreferredWidth (400);
-	UI.CreateNumberInputField (horzMaxDepartures).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (50);
+	UI.CreateNumberInputField (horzMaxDepartures).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (50).SetInteractable (false);
 	-- UI.CreateNumberInputField (UIcontainer).SetInteractable (allow).SetText ("Max team departures per player per game").SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (200);
 	UI.CreateLabel (UIcontainer).SetText("• Use -1 for Unlimited, or 1+ to specify a limit");
 	UI.CreateLabel (UIcontainer).SetText("• Use 0 to disable; only use this setting if you define teams before game starts (or don't want to use teams at all) and want to permit players to be able to Declare War/Propose NAP but not be able to create or change Teams");
@@ -57,14 +57,15 @@ function Client_PresentConfigureUI (rootParent)
 	UI.CreateLabel (UIcontainer).SetText ('- - Team Size Settings - -').SetColor ("#FFFF00");
 	local horzMaxTeamSize = UI.CreateHorizontalLayoutGroup (UIcontainer);
 	UI.CreateLabel (horzMaxTeamSize).SetText ("Maximum team size").SetPreferredWidth (400);
-	UI.CreateNumberInputField (horzMaxTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MaxTeamSize or 2).SetPreferredWidth (50);
+	NIFmaxTeamSize = UI.CreateNumberInputField (horzMaxTeamSize).SetInteractable (allow).SetPreferredWidth (50).SetInteractable (true).SetSliderMinValue (2).SetSliderMaxValue (10).SetWholeNumbers (true).SetValue (Mod.Settings.MaxTeamSize or 2);
 	UI.CreateLabel (UIcontainer).SetText("• Max team size prevents teams from growing beyond a given # of players");
+	print ("MaxTeamSize " ..tostring (Mod.Settings.MaxTeamSize));
 
 	local horzMinTeamSize = UI.CreateHorizontalLayoutGroup (UIcontainer);
 	UI.CreateLabel (horzMinTeamSize).SetText ("Minimum team size").SetPreferredWidth (150);
-	UI.CreateNumberInputField (horzMinTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MinTeamSize or -1).SetPreferredWidth (50);
+	UI.CreateNumberInputField (horzMinTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MinTeamSize or -1).SetPreferredWidth (50).SetInteractable (false);
 	UI.CreateLabel (horzMinTeamSize).SetText ("Must join team by turn").SetPreferredWidth (150);
-	UI.CreateNumberInputField (horzMinTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MustJoinTeamByTurn or -1).SetPreferredWidth (50);
+	UI.CreateNumberInputField (horzMinTeamSize).SetInteractable (allow).SetValue (Mod.Settings.MustJoinTeamByTurn or -1).SetPreferredWidth (50).SetInteractable (false);
 	-- UI.CreateNumberInputField (UIcontainer).SetInteractable (allow).SetText ("Max team departures per player per game").SetValue (Mod.Settings.MaxTeamDeparturesPerPlayer or -1).SetPreferredWidth (200);
 	UI.CreateLabel (UIcontainer).SetText("• Min team size forces players to join a team by a given turn #, and will auto-join them with other players if they fail to do so");
 

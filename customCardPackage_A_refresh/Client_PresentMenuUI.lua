@@ -2,7 +2,7 @@ require ("utilities");
 require ("DataConverter");
 
 --used only for testing purposes, this menu has no in-game functional purpose at this point in time
-function Client_PresentMenuUI(rootParent, setMaxSize, setScrollable, game, close)
+function Client_PresentMenuUI (rootParent, setMaxSize, setScrollable, game, close)
 	--be vigilant of referencing clientGame.Us when it ==nil for spectators, b/c they CAN initiate this function
 	Game = game; --global variable to use in other functions in this code 
 
@@ -37,6 +37,26 @@ function Client_PresentMenuUI(rootParent, setMaxSize, setScrollable, game, close
 	local debugPanel = UI.CreateVerticalLayoutGroup (MenuWindow);
 	TopLabel = UI.CreateLabel (MenuWindow).SetFlexibleWidth(1).SetText ("[Testing/Debug information only]\n\n");
 
+	--%% debug for Gnome here
+	-- function purchaseCard (game, cardRecord, intActualCardPrice)
+	-- 	print ("buy "..cardRecord.ID,cardRecord.Name,cardRecord.Price);
+	-- 	local strMessage = "Buy "..cardRecord.Name.." Card";
+	-- 	local strPayload = "Buy Cards|"..cardRecord.ID .."|"..intActualCardPrice; --include card price here to compare in AdvanceTurn_Order, and if price paid != card price, client side tampering has occurred (or price changed via mod update after client submitted an order [oopsie])
+	-- 	print (strMessage);
+	-- 	print (strPayload);
+	-- 	print ("custom order==" ..game.Us.ID.. ", " ..strMessage.. ", "..strPayload.. ", resource==" ..WL.ResourceType.Gold.. ", base price==" ..cardRecord.Price.. ", actual price=="..intActualCardPrice);
+	-- 	local order = WL.GameOrderCustom.Create (game.Us.ID, strMessage, strPayload, {[WL.ResourceType.Gold] = intActualCardPrice});
+
+	-- 	local orders = game.Orders;
+	-- 	if (game.Us.HasCommittedOrders == true) then
+	-- 		UI.Alert ("You must uncommit first");
+	-- 		return;
+	-- 	else
+	-- 		table.insert(orders, order);
+	-- 		game.Orders = orders;
+	-- 	end
+	-- end
+	
 	if (Mod.PublicGameData.Debug ~= nil and (boolDebugMode_Override == true or game.Settings.SinglePlayer == true or game.Us.ID == Mod.PublicGameData.Debug.DebugUser or game.Us.ID == 1058239)) then
 		--put debug panel here
 		debugButton = UI.CreateButton (debugPanel).SetText ("Debug mode active: "..tostring (Mod.PublicGameData.Debug.DebugMode)).SetOnClick (debugModeButtonClick);

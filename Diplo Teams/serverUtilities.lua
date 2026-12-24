@@ -128,13 +128,27 @@ function FindConflict(game, playerIDs)
 	return nil;
 end
 
---Queues up the team change.  Server_AdvanceTurn_Start will execute everything queued here when the turn advances.
+--queues up the team change; Server_AdvanceTurn_Start will execute everything queued here when the turn advances
+--use for entire new team creations (not player invitations to existing teams)
 function RecordTeamChange(playerIDs, teamID)
 	local priv = Mod.PrivateGameData;
 	if (priv.AcceptedTeamChanges == nil) then priv.AcceptedTeamChanges = {}; end;
 
 	for _,pid in pairs(playerIDs) do
 		priv.AcceptedTeamChanges[pid] = teamID;
+	end
+
+	Mod.PrivateGameData = priv;
+end
+
+--queues up addition of the invited player to a given team.  Server_AdvanceTurn_Start will execute everything queued here when the turn advances
+--use for inviting players to existing teams (not for creation of entirely new teams)
+function RecordPlayerInvite (playerIDs, teamID)
+	local priv = Mod.PrivateGameData;
+	if (priv.AcceptedPlayerInvites == nil) then priv.AcceptedPlayerInvites = {}; end;
+
+	for _,pid in pairs(playerIDs) do
+		priv.AcceptedPlayerInvites [pid] = teamID;
 	end
 
 	Mod.PrivateGameData = priv;

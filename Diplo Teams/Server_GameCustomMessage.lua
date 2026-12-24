@@ -210,6 +210,7 @@ function InvitePlayersToTeam (game, playerID, payload, setReturnTable)
 		request.ID = NewGuid();
 		request.ProposerID = playerID;
 		request.InvitedPlayerID = pid;
+		request.TargetTeamID = payload.TeamID; --team ID the player is invited to join
 		request.PlayerIDs = {pid};
 		request.Accepted = false;
 		-- request.Accepted [playerID] = true; --proposing it counts as accepting it
@@ -221,9 +222,15 @@ function InvitePlayersToTeam (game, playerID, payload, setReturnTable)
 			end
 		end
 
+		local strRPteamName = tostring (getRPteamName (payload.TeamID));
+		local strMessage = PlayerName(game, playerID) .. " has invited you to their ";
+		if (strRPteamName == "nil") then strMessage = strMessage .. ("WZ Team " ..tostring (numberToLetters (payload.TeamID)));
+		else strMessage = strMessage .. "team '" ..strRPteamName.. "' (WZ Team " ..tostring (numberToLetters (payload.TeamID)).. ")";
+		end
+
 		SaveRequest (request);
 		WriteRequestToPlayerData (request);
-		AlertPlayers (request.PlayerIDs, PlayerName(game, playerID) .. ' has invited you to their team X', playerID);
+		AlertPlayers (request.PlayerIDs, strMessage);
 
 		--if AI in SP, the request will have been auto-accepted above
 		if (request.Accepted == true) then
@@ -233,14 +240,13 @@ function InvitePlayersToTeam (game, playerID, payload, setReturnTable)
 			setReturnTable ({ ID = request.ID, Complete = false });
 		end
 	end
-
 end
 
 --invited player has accepted the invitation, queue the team change up for the turn advance and announce it to all players
 function playerInviteAccepted (game, request, lastPlayerToActID, invitedPlayerID)
 	--create a new team consisting of all the players on the current team + the invited player
 	--all cards and card pieces belonging to the players of the current team will be carried over to the new team, and invited player may bring new cards to the team as well
-	RecordTeamChange (request.PlayerIDs, NewTeamID (game));
+	RecordPlayerInvite (request.PlayerIDs, request.TargetTeamID);
 	DeleteRequest (request);
 
 	local strTeamMemberNames = PlayerNames (game, request.PlayerIDs);
@@ -251,7 +257,7 @@ function playerInviteAccepted (game, request, lastPlayerToActID, invitedPlayerID
 	--queue announcement to be shown in order list @ start of turn
 	local publicGameData = Mod.PublicGameData;
 	if (publicGameData.Announcements == nil) then publicGameData.Announcements = {}; end
-	local eventDetails = {playerID = WL.PlayerID.Neutral, message = strTeamMemberNames.. " has accepted an invitation to join " ..PlayerName (game, request.PlayerID).. "'s team", visibility = nil};
+	local eventDetails = {playerID = WL.PlayerID.Neutral, message = strTeamMemberNames.. " has accepted an invitation to join " ..PlayerName (game, request.ProposerID).. "'s team", visibility = nil};
 	table.insert (publicGameData.Announcements, eventDetails);
 	Mod.PublicGameData = publicGameData;
 end

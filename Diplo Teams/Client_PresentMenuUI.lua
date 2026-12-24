@@ -30,6 +30,9 @@ function Client_PresentMenuUI (rootParent, setMaxSize, setScrollable, game, clos
 end
 
 function ShowMenu (game)
+	-- local existingMembers = getTeamMembers (game, 0, game.LatestStanding);
+	-- print ('Team: 1, Existing members:', table.concat (existingMembers, ', '));
+
 	DeleteUI ();
 	local vert = mainUI;
 	local boolActivePlayer = game.Us ~= nil and game.Us.ID ~= nil and game.Game.PlayingPlayers [game.Us.ID] ~= nil;
@@ -543,16 +546,12 @@ function showPendingRequests (game, vert)
 	if (intNumPeaceOffers + intNumTeamProposals <= 0) then lblPendingRequestsMessage.SetText ("You have no pending Peace Offers (NAP) or Team Proposals"); end
 end
 
-
-function getRPteamName (intWZteamNum)
-	return Mod.PublicGameData ~= nil and Mod.PublicGameData.RolePlayData ~= nil and Mod.PublicGameData.RolePlayData.Teams ~= nil and Mod.PublicGameData.RolePlayData.Teams [intWZteamNum] or nil;
-end
-
 function showTeamActions (game, vertTeam)
 	-- UI.CreateLabel (vert).SetText ("[TEAM OPTIONS]").SetColor ("#FFFF00");
 	-- UI.CreateLabel (vert).SetText ("- - - - - - -").SetColor ("#FFFF00");
 	-- UI.CreateLabel (vertTeam).SetText ("- - - - - - - TEAM ACTIONS - - - - - - -").SetColor ("#FFFF00");
 	UI.CreateLabel (vertTeam).SetText ("- - TEAM ACTIONS - -").SetColor ("#FFFF00");
+
 	local intWZteamNum = TeamOfPlayer (game, game.Us.ID, game.LatestStanding);
 	if (TeamOfPlayer (game, game.Us.ID, game.LatestStanding) == NoTeam) then UI.CreateLabel (vertTeam).SetText ("Solo (not on a team)");
 	else

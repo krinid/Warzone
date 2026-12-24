@@ -332,3 +332,7 @@ function numberToLetters (num)
     end
     return (strLetters ~= "" and strLetters or nil);
 end
+
+function getRPteamName (intWZteamNum)
+	return Mod.PublicGameData ~= nil and Mod.PublicGameData.RolePlayData ~= nil and Mod.PublicGameData.RolePlayData.Teams ~= nil and Mod.PublicGameData.RolePlayData.Teams [intWZteamNum] or nil;
+end
