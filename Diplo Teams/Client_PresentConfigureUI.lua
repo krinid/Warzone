@@ -1,3 +1,7 @@
+--TODO:
+--when leaving team as last active member, retain cards --> currently only retaining cards owned by self, not by whole team
+--need to get list of cards of whole team --> also use this for Team Commanders compatibility w/Resurrection (any team member can use a Team cards = a card possessed by anyone on the team)
+
 function Client_PresentConfigureUI (rootParent)
 	local UIcontainer = UI.CreateVerticalLayoutGroup (rootParent).SetFlexibleWidth (1);
 	Mod.Settings.AllowAIDeclaration = Mod.Settings.AllowAIDeclaration == nil and true or Mod.Settings.AllowAIDeclaration;

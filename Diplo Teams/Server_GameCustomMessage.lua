@@ -286,7 +286,7 @@ function Unteam (game, playerID, payload, setReturnTable)
 	--queue announcement to be shown in order list @ start of turn
 	local publicGameData = Mod.PublicGameData;
 	if (publicGameData.Announcements == nil) then publicGameData.Announcements = {}; end
-	local eventDetails = {playerID=WL.PlayerID.Neutral, message=PlayerName (game, playerID) .. ' has left their team', visibility=nil};
+	local eventDetails = {playerID=WL.PlayerID.Neutral, message=PlayerName (game, playerID) .. ' left their team', visibility=nil};
 	table.insert (publicGameData.Announcements, eventDetails);
 	Mod.PublicGameData = publicGameData;
 

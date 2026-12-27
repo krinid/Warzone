@@ -108,18 +108,52 @@ function getTeamMembers (game, teamID, standing)
 	return teamMembers;
 end
 
---Everyone still playing that shares the given player's team, not counting the player themselves.  Returns an empty list if they're not on a team.
-function TeammatesOf (game, playerID, standing)
-	local team = TeamOfPlayer (game, playerID, standing);
-	if (team == NoTeam) then return {}; end;
+--return true/false indicating if player last active player on team - useful b/c if so, enable player to leave team and retain cards (otherwise they stay on a team full of eliminated/booted/AI players)
+--&&& do we need to snag the state @ end of prior turn? to avoid cases where a player leaves a team they are the last active member of but then a player who went AI reclaims control causing the leaving player to lose their cards as they leave the team
+function isLastActivePlayerOnTeam (game, player, standing)
+	local teamID = player.Team;
+	print ("[isLastActivePlayerOnTeam] player " ..player.ID.. ", team " .. player.Team);
 
-	local ret = {};
-	for _,gp in pairs (game.Game.PlayingPlayers) do
-		if (gp.ID ~= playerID and TeamOfPlayer (game, gp.ID, standing) == team) then
-			table.insert (ret, gp.ID);
+	if (teamID == NoTeam) then print ("  NoTeam"); return (true); end; --if player isn't on a team, this function shouldn't even be called
+
+	for _,teammate in pairs (game.Game.PlayingPlayers) do
+		-- local boolActivePlayer = game.Game.PlayingPlayers [player.ID] ~= nil;
+		if (teammate.ID ~= player.ID and TeamOfPlayer (game, teammate.ID, standing) == teamID and teammate.IsAI == false) then
+			print ("  ACTIVE TEAMMATE FOUND -- player " ..teammate.ID.. ", team " ..teammate.Team.. ", AI " ..tostring (teammate.IsAI)); 
+			return (false); --non-AI active player was found, return false, no need to search any further
 		end
 	end
-	return ret;
+	print ("  No active teammates found");
+	return (true); --no non-AI active players were found
+end
+
+--return a table of all active players (not elim/booted) who are on the same team as player playerID; returns empty table if player is not on a team
+function TeammatesOf (game, playerID, standing)
+	local teamID = TeamOfPlayer (game, playerID, standing);
+	if (teamID == NoTeam) then return {}; end;
+
+	local teammates = {};
+	for _,otherPlayer in pairs (game.Game.PlayingPlayers) do
+		if (otherPlayer.ID ~= playerID and TeamOfPlayer (game, otherPlayer.ID, standing) == teamID) then
+			table.insert (teammates, otherPlayer.ID);
+		end
+	end
+	return (teammates);
+end
+
+--return a table of all players (including elim/booted players) who are on the same team as player playerID; returns empty table if player is not on a team
+--important to return elim/booted players b/c they still have cards/pieces assigned to them that may need to transfer to a player leaving a team with no further active players
+function getAllTeammatesOf (game, playerID, standing)
+	local teamID = TeamOfPlayer (game, playerID, standing);
+	if (teamID == NoTeam) then return {}; end;
+
+	local teammates = {};
+	for _,otherPlayer in pairs (game.Game.Players) do
+		if (otherPlayer.ID ~= playerID and TeamOfPlayer (game, otherPlayer.ID, standing) == teamID) then
+			table.insert (teammates, otherPlayer.ID);
+		end
+	end
+	return (teammates);
 end
 
 --Whether this game has any cards.  If it does, we warn players that cards belong to the team and don't follow a player who leaves it.

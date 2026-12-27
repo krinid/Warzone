@@ -36,6 +36,11 @@ end
 --all cards to be returned as appropriate # of card pieces relative to each card to represent the # of whole cards & # of card pieces that player possesses
 --FUTURE STATE: parameter tblCardPiecesNEW is a table of card pieces; can be nil and will be created anew, or passed in with existing elements defined (other players' card pieces) and this will add playerID's card pieces to the table
 function getPlayerCards (game, playerID, tblCardPiecesNEW)
+-- print ('[jackal] playerID:', tostring (playerID), 'type:', type (playerID));
+-- local playerCards = game.ServerGame.LatestTurnStanding.Cards[playerID];
+-- print ('[jackal] playerCards:', tostring (playerCards));
+-- local tblCardPiecesOLD = playerCards ~= nil and playerCards.Pieces or {};
+
 	local tblCardPiecesOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].Pieces or {};
 	local tblWholeCardsOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].WholeCards or {};
 	-- local eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName(game, playerID) .. ' retains their cards/pieces');
@@ -47,43 +52,108 @@ function getPlayerCards (game, playerID, tblCardPiecesNEW)
 
 	-- re-add card pieces
 	for cardID, pieces in pairs (tblCardPiecesOLD) do
-		tblCardPiecesNEW[playerID][cardID] = pieces;
+		if (tblCardPiecesNEW[playerID][cardID] == nil) then tblCardPiecesNEW[playerID][cardID] = 0; end
+		tblCardPiecesNEW[playerID][cardID] = tblCardPiecesNEW[playerID][cardID] + pieces;
 	end
 
 	-- re-add wholecards as pieces
-	for cardInstanceID, cardInstance in pairs (tblWholeCardsOLD) do
+	for _, cardInstance in pairs (tblWholeCardsOLD) do
 		local cardID = cardInstance.CardID;
 		local numPieces = game.Settings.Cards[cardID].NumPieces;
 
-		if (tblCardPiecesNEW[playerID][cardID] == nil) then
-			tblCardPiecesNEW[playerID][cardID] = 0;
-		end
+		if (tblCardPiecesNEW[playerID][cardID] == nil) then tblCardPiecesNEW[playerID][cardID] = 0; end
 		tblCardPiecesNEW[playerID][cardID] = tblCardPiecesNEW[playerID][cardID] + numPieces;
 	end
 
 	-- eventAssignCards.AddCardPiecesOpt = tblCardPiecesNEW;
 	-- return (eventAssignCards);
-	return (tblCardPiecesNEW);
+	return tblCardPiecesNEW, tblCardPiecesOLD, tblWholeCardsOLD;
 end
 
 --player playerID to leave their current team; boolRetainCards==true indicates that they will not lose their cards when leaving the team (the cards will be re-added after they leave)
 function processTeamAbandon (game, addNewOrder, playerID, boolRetainCards)
 	--players leaving a team get their own event, since they're not joining anyone
-	local eventLeaveTeam = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' left their team');
+	local eventLeaveTeam = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' left their team', {playerID});
 	local eventAssignCards = nil;
+	local boolRetainCards_WholeTeamCards = true; --true indicates that the player gets all pieces/cards that belong to the entire team; false indicates to just receive the onces directly assigned to the leaving player
 
-	--should be true if a player leaves a team where they are the last remaining active member (exclude AI, boots, elims)
+	boolRetainCards = isLastActivePlayerOnTeam (game, game.Game.PlayingPlayers [playerID], LatestStanding (game));
+
+	--a player leaving their team retains their cards if they are the last remaining active member (exclude AI, boots, elims)
 	if (boolRetainCards == true) then
-		eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName(game, playerID) .. ' retains their cards/pieces');
-		local tblCardPiecesNEW = getPlayerCards (game, playerID, nil);
+		local tblCardPiecesNEW = {};
+
+		if (boolRetainCards_WholeTeamCards == true) then
+			--retain all cards/pieces assigned to any player on the team; and remove those cards/pieces from the team members remaining on the team
+			--&&check how elim'd players are handled -- do they still have cards? I believe so based on what I see in games
+			local teammates = getAllTeammatesOf (game, playerID, LatestStanding (game));
+			table.insert (teammates, playerID); --add the leaving player to the table so their own cards are also retained
+			eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' retains their cards/pieces', {playerID});
+			eventAssignCards.Icon = "Diplo Teams_order_40x40";
+
+			local tblCardPiecesREMOVE = {};
+			local cardRemovals = {{}};
+
+			--Collect all cards/pieces from team members
+			for _,otherPlayerID in pairs (teammates) do
+				local tblCardPiecesOLD;
+				local tblWholeCardsOLD;
+				local tblPlayerCardsNEW;
+
+				tblPlayerCardsNEW, tblCardPiecesOLD, tblWholeCardsOLD = getPlayerCards (game, otherPlayerID, nil);
+
+				--Consolidate all cards/pieces under the player leaving the team
+				if (tblCardPiecesNEW [playerID] == nil) then tblCardPiecesNEW [playerID] = {}; end
+
+				for cardID,pieces in pairs (tblPlayerCardsNEW [otherPlayerID]) do
+					if (tblCardPiecesNEW [playerID][cardID] == nil) then tblCardPiecesNEW [playerID][cardID] = 0; end
+					tblCardPiecesNEW [playerID][cardID] = tblCardPiecesNEW [playerID][cardID] + pieces;
+				end
+
+				--Collect card-piece removals from each original player
+				tblCardPiecesREMOVE [otherPlayerID] = {};
+
+				for cardID,pieces in pairs (tblCardPiecesOLD) do
+					tblCardPiecesREMOVE [otherPlayerID][cardID] = -pieces;
+				end
+
+				--Collect whole-card removals, one card per player per order
+				local index = 1;
+
+				for cardInstanceID,wholecard in pairs (tblWholeCardsOLD) do
+					if (cardRemovals [index] == nil) then cardRemovals [index] = {}; end
+					cardRemovals [index][otherPlayerID] = cardInstanceID;
+					index = index + 1;
+				end
+			end
+
+			--Submit combined card removal orders
+			--The first order also removes all card pieces
+			for index,removals in ipairs (cardRemovals) do
+				local strMsg = "Team members lose their cards";
+				if (index == 1) then strMsg = strMsg .. "/pieces"; end
+				local eventRemoveCards = WL.GameOrderEvent.Create (playerID, strMsg);
+				if (next (removals) ~= nil) then eventRemoveCards.RemoveWholeCardsOpt = removals; end
+				if (index == 1) then eventRemoveCards.AddCardPiecesOpt = tblCardPiecesREMOVE; end
+				eventRemoveCards.Icon = "Diplo Teams_order_40x40";
+				addNewOrder (eventRemoveCards);
+			end
+
+		else
+			--only retain cards/pieces directly assigned to the player leaving the team
+			eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' retains their cards/pieces', {playerID});
+			tblCardPiecesNEW,_,_ = getPlayerCards (game, playerID, nil);
+		end
+
+		--Restore all collected cards/pieces to the player leaving the team
 		eventAssignCards.Icon = "Diplo Teams_order_40x40";
 		eventAssignCards.AddCardPiecesOpt = tblCardPiecesNEW;
-	end
 
-	eventLeaveTeam.AssignTeamOpt = { [playerID] = NoTeam };
-	eventLeaveTeam.Icon = "Diplo Teams_order_40x40";
-	addNewOrder (eventLeaveTeam);
-	if (eventAssignCards ~= nil) then addNewOrder (eventAssignCards); end
+		eventLeaveTeam.AssignTeamOpt = { [playerID] = NoTeam };
+		eventLeaveTeam.Icon = "Diplo Teams_order_40x40";
+		addNewOrder (eventLeaveTeam);
+		if (eventAssignCards ~= nil) then addNewOrder (eventAssignCards); end
+	end
 end
 
 --executes all accepted player invites; implement when turn advances
@@ -215,91 +285,6 @@ function ExecuteTeamChanges (game, addNewOrder)
 	--players leaving a team get their own event, since they're not joining anyone
 	for _,playerID in ipairs (sortedCopy (leaving)) do
 		processTeamAbandon (game, addNewOrder, playerID, boolRetainCards)
-	end
-
-	for _,teamID in ipairs (sortedCopy (teamIDs)) do
-		local playerIDs = sortedCopy (groups [teamID]);
-
-		local assign = {};
-		for _,playerID in ipairs (playerIDs) do
-			assign [playerID] = teamID;
-		end
-
-		local event = WL.GameOrderEvent.Create (playerIDs[1], PlayerNames (game, playerIDs) .. ' have formed a team alliance');
-		event.AssignTeamOpt = assign;
-		event.Icon = "Diplo Teams_order_40x40";
-		addNewOrder (event);
-	end
-
-	priv.AcceptedTeamChanges = nil;
-	Mod.PrivateGameData = priv;
-end
-
---executes every team change that was fully accepted; do it on turn advances rather than the moment everyone accepted, so teams never change while players are entering orders
-function ExecuteTeamChanges_ORIG (game, addNewOrder)
-	local priv = Mod.PrivateGameData;
-	local changes = priv.AcceptedTeamChanges;
-
-	if (changes == nil or count (changes) == 0) then return; end;
-
-	--Group everyone moving onto the same team together so that forming a team reads as one event.
-	local groups = {};
-	local teamIDs = {};
-	local leaving = {};
-
-	for playerID,teamID in pairs (changes) do
-		if (teamID == NoTeam) then
-			table.insert (leaving, playerID);
-		else
-			if (groups [teamID] == nil) then
-				groups [teamID] = {};
-				table.insert (teamIDs, teamID);
-			end
-			table.insert (groups [teamID], playerID);
-		end
-	end
-
-	--used only for testing at this point in time 2026/10/02
-	local boolRetainCards = true; --false; --true;
-
-	--players leaving a team get their own event, since they're not joining anyone
-	for _,playerID in ipairs (sortedCopy (leaving)) do
-		local event = WL.GameOrderEvent.Create (playerID, PlayerName (game, playerID) .. ' left their team');
-		local eventAssignCards = nil;
-		local tblCardPiecesOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].Pieces or {};
-		local tblWholeCardsOLD = game.ServerGame.LatestTurnStanding.Cards[playerID] ~= nil and game.ServerGame.LatestTurnStanding.Cards[playerID].WholeCards or {};
-
-		if (boolRetainCards == true) then
-			eventAssignCards = WL.GameOrderEvent.Create (playerID, PlayerName(game, playerID) .. ' retains their cards/pieces');
-			eventAssignCards.Icon = "Diplo Teams_order_40x40";
-
-			local tblCardPiecesNEW = {};
-			tblCardPiecesNEW[playerID] = {};
-
-			-- re-add card pieces
-			for cardID, pieces in pairs (tblCardPiecesOLD) do
-				tblCardPiecesNEW[playerID][cardID] = pieces;
-			end
-
-			-- re-add wholecards as pieces
-			for cardInstanceID, cardInstance in pairs (tblWholeCardsOLD) do
-				local cardID = cardInstance.CardID;
-				local numPieces = game.Settings.Cards[cardID].NumPieces;
-
-				if (tblCardPiecesNEW[playerID][cardID] == nil) then
-					tblCardPiecesNEW[playerID][cardID] = 0;
-				end
-				tblCardPiecesNEW[playerID][cardID] = tblCardPiecesNEW[playerID][cardID] + numPieces;
-			end
-
-			eventAssignCards.AddCardPiecesOpt = tblCardPiecesNEW;
-			-- event.AddCardPiecesOpt = tblCardPiecesNEW;
-		end
-
-		event.AssignTeamOpt = { [playerID] = NoTeam };
-		event.Icon = "Diplo Teams_order_40x40";
-		addNewOrder (event);
-		if (eventAssignCards ~= nil) then addNewOrder (eventAssignCards); end
 	end
 
 	for _,teamID in ipairs (sortedCopy (teamIDs)) do

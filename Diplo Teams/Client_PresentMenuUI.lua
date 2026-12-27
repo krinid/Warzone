@@ -2,26 +2,31 @@ require ('utilities');
 require ('client');
 
 function Client_PresentMenuUI (rootParent, setMaxSize, setScrollable, game, close)
-	if (not WL.IsVersionOrHigher ("6.05")) then
-		UI.Alert ("You must update your app to the latest version to use the Diplo Teams mod");
-		return;
-	end
+	-- if (not WL.IsVersionOrHigher ("6.05")) then
+	-- 	UI.Alert ("You must update your app to the latest version to use the Diplo Teams mod");
+	-- 	return;
+	-- end
 
 	setMaxSize (600, 600);
 	Game = game; --make these variables globally accessible
 	Close = close;
 	root = rootParent;
 
-	if (game.Us == nil) then
-		UI.CreateLabel (rootParent).SetText ("You are not participating in this game, Diplo Teams functions are not available to you");
-		return;
+	-- if (game.Us == nil) then
+		--spectator, disallow using any Diplo features but permit viewing the Diplo page/details
+		--actually don't need to do anything here b/c all the buttons check for being an active player and has a check that game.Us ~= nil
+
+		-- UI.CreateLabel (rootParent).SetText ("You are not participating in this game, Diplo Teams functions are not available to you");
+		-- return;
+
 	-- elseif (game.Game.PlayingPlayers [game.Us.ID] == nil) then
 	-- 	UI.CreateLabel (rootParent).SetText ("You have been eliminated, Diplo Teams functions are not available to you");
 	-- 	return;
-	elseif (Mod.PublicGameData.War == nil) then
-		UI.CreateLabel (rootParent).SetText ("Diplo Teams functions are not available during distribution stage");
-		return;
-	end
+
+	-- elseif (Mod.PublicGameData.War == nil) then
+	-- 	UI.CreateLabel (rootParent).SetText ("Diplo Teams functions are not available during distribution stage");
+	-- 	return;
+	-- end
 
 	mainmenu = UI.CreateButton (root).SetText ("Main Menu").SetOnClick (function () ShowMenu (game); end).SetColor ("#00FFFF");
 	local vert = UI.CreateVerticalLayoutGroup (rootParent).SetFlexibleWidth (1);
@@ -35,7 +40,8 @@ function ShowMenu (game)
 
 	DeleteUI ();
 	local vert = mainUI;
-	local boolActivePlayer = game.Us ~= nil and game.Us.ID ~= nil and game.Game.PlayingPlayers [game.Us.ID] ~= nil;
+	local boolActivePlayer = game.Us ~= nil and game.Us.ID ~= nil and game.Game.PlayingPlayers [game.Us.ID] ~= nil; --player is in the game & not eliminated/booted
+	local boolPlayerInGame = game.Us ~= nil and game.Us.ID ~= nil and game.Game.Players [game.Us.ID] ~= nil; --player is in the game (but might be eliminated/booted)
 
 	-- ShowTeams (vert, Game); --don't need this, can just look to the player dialog to see the teams
 	if (boolActivePlayer == true) then showPendingRequests (game, vert); end
@@ -69,7 +75,6 @@ end
 --DEPRECATED - function not required, as Teams are visible in the 'Players' dialog, so no need to display them here; leaving the code here in case there is a future need for it
 --Lists who's on a team with who right now.  Note that teams can change during the game, so we must ask the game rather than reading GamePlayer.Team, which is only the team they started on
 function ShowTeams (vert, game)
-
 	local teams = {};
 	local teamIDs = {};
 	local noTeam = {};
@@ -188,7 +193,48 @@ function BuildProposeNewTeamUI ()
 		UI.CreateLabel (ProposeVert).SetText ("• If you invite a player who is already on another team, they will receive the invite but cannot accept until they leave their current team");
 	end
 
-	UI.CreateLabel(ProposeVert).SetText('\nChoose who to invite to form a Team Alliance. All members must accept for it to take effect');
+	UI.CreateLabel(ProposeVert).SetText('\nSelect players to invite to form a Team Alliance. All members must accept for the new Team to take effect. Conversely, you can create a small team and invite individual players to it');
+
+	local intMaxTeamSize = Mod.Settings.MaxTeamSize or 10000; --no setting means not defined, which means no limit (so just use 10000 b/c it's bigger than any WZ will ever be)
+	UI.CreateLabel(ProposeVert).SetText('\nMaximum team size: ' ..tostring (intMaxTeamSize).. " players").SetColor ("#FFFF00");
+
+	UI.CreateLabel (ProposeVert).SetText ('\nTeam Alliance members are:').SetColor (getColourCode ("sub-heading"));
+	-- UI.CreateLabel (ProposeVert).SetText ('  • ' .. PlayerName (Game, Game.Us.ID) .. ' (you)');
+	UI.CreateLabel (ProposeVert).SetText ('  • ' .. getWZRPplayerName (Game, Game.Us.ID) .. ' (you)');
+
+	-- for _,playerID in ipairs (SelectedPlayerIDs) do
+	-- 	local row = UI.CreateHorizontalLayoutGroup (ProposeVert);
+	-- 	-- UI.CreateLabel (row).SetText ('  • ' .. PlayerName (Game, playerID));
+	-- 	UI.CreateLabel (row).SetText ('  • ' .. getWZRPplayerName (Game, playerID));
+	-- 	UI.CreateButton (row).SetText ('Remove').SetColor (getColourCode ("Button|Red")).SetOnClick (function()
+	-- 		SelectedPlayerIDs = filter (SelectedPlayerIDs, function (selected) return selected ~= playerID; end);
+	-- 		BuildProposeNewTeamUI ();
+	-- 	end);
+	-- end
+
+	-- if (count (SelectedPlayerIDs) == 0) then
+	-- 	--A team of just yourself would be the same as leaving your team, so don't let them propose one.
+	-- 	UI.CreateLabel (ProposeVert).SetText ('You must select at least 1 player to propose a new team');
+	-- 	--&&& actually make it possible to just create a 1-player team to establish a base team to be able to invite players to; can establish RP name/terrs/etc
+	-- end
+
+	local players = filter (Game.Game.PlayingPlayers, IsPotentialTeammate);
+	local intMaxTeamSize = Mod.Settings.MaxTeamSize or 10000; --no setting means not defined, which means no limit (so just use 10000 b/c it's bigger than any WZ will ever be)
+	local boolAddPlayerButtonEnabled = true;
+
+	--check for cases of (A) no remaining players available that are a candidate for temmates remain, (B) team size is reached/exceeded
+	if (count (players) == 0) then
+		UI.Alert ("No players remain that you can invite to a team");
+		boolAddPlayerButtonEnabled = false;
+	elseif (#SelectedPlayerIDs +1 >= intMaxTeamSize) then
+		UI.Alert ("Max team size of " ..tostring (intMaxTeamSize).. " has been reached");
+		boolAddPlayerButtonEnabled = false;
+	else
+		AddPlayerClicked_ProposeNewTeam ();
+	end
+
+	UI.CreateButton (ProposeVert).SetText ('Add player').SetOnClick (AddPlayerClicked_ProposeNewTeam).SetColor (getColourCode ("Button|Light Blue")).SetInteractable (boolAddPlayerButtonEnabled);
+	UI.CreateButton (ProposeVert).SetText ('Propose team').SetInteractable (count (SelectedPlayerIDs) > 0).SetColor (getColourCode ("Button|Green")).SetOnClick (submitNewTeamProposal);
 
 	UI.CreateLabel (ProposeVert).SetText ('\nTeam Alliance members are:').SetColor (getColourCode ("sub-heading"));
 	-- UI.CreateLabel (ProposeVert).SetText ('  • ' .. PlayerName (Game, Game.Us.ID) .. ' (you)');
@@ -203,16 +249,6 @@ function BuildProposeNewTeamUI ()
 			BuildProposeNewTeamUI ();
 		end);
 	end
-
-	if (count (SelectedPlayerIDs) == 0) then
-		--A team of just yourself would be the same as leaving your team, so don't let them propose one.
-		UI.CreateLabel (ProposeVert).SetText ('You must add at least 1 player to propose a new team');
-		--&&& actually make it possible to just create a 1-player team to establish a base team to be able to invite players to; can establish RP name/terrs/etc
-	end
-
-	UI.CreateButton (ProposeVert).SetText ('Add player').SetOnClick (AddPlayerClicked_ProposeNewTeam).SetColor (getColourCode ("Button|Light Blue"));
-	UI.CreateButton (ProposeVert).SetText ('Propose team').SetInteractable (count (SelectedPlayerIDs) > 0).SetColor (getColourCode ("Button|Green")).SetOnClick (submitNewTeamProposal);
-	AddPlayerClicked_ProposeNewTeam ();
 end
 
 --display dialog to choose team players for a proposed team
@@ -230,7 +266,29 @@ function BuildInvitePlayersToTeamUI ()
 		UI.CreateLabel (ProposeVert).SetText ("• The players you're inviting may bring cards and/or card pieces with them into the team, but they may forfeit any cards or card pieces they currently have if they are leaving a team");
 	end
 
-	UI.CreateLabel(ProposeVert).SetText('\nChoose who to invite to your existing Team Alliance. Each invited player can Accept or Decline individually');
+	UI.CreateLabel (ProposeVert).SetText ('\nSelect players to invite to your existing Team Alliance. Each invited player can Accept or Decline individually');
+
+	local intMaxTeamSize = Mod.Settings.MaxTeamSize or 10000; --no setting means not defined, which means no limit (so just use 10000 b/c it's bigger than any WZ will ever be)
+	UI.CreateLabel (ProposeVert).SetText ('\nMaximum team size: ' ..tostring (intMaxTeamSize).. " players").SetColor ("#FFFF00");
+	UI.CreateLabel (ProposeVert).SetText ("You can invite as many players as you like, but invited players will be unable to join once the max team size is reached");
+
+	local players = filter (Game.Game.PlayingPlayers, IsPotentialTeammate);
+	local intMaxTeamSize = Mod.Settings.MaxTeamSize or 10000; --no setting means not defined, which means no limit (so just use 10000 b/c it's bigger than any WZ will ever be)
+	local boolAddPlayerButtonEnabled = true;
+
+	--check for cases of (A) no remaining players available that are a candidate for temmates remain, (B) team size is reached/exceeded
+	if (count (players) == 0) then
+		UI.Alert ("No players remain that you can invite to a team");
+		boolAddPlayerButtonEnabled = false;
+	-- elseif (#SelectedPlayerIDs +1 >= intMaxTeamSize) then
+	-- 	UI.Alert ("Max team size of " ..tostring (intMaxTeamSize).. " has been reached");
+	-- 	boolAddPlayerButtonEnabled = false;
+	else
+		AddPlayerClicked_InvitePlayers ();
+	end
+
+	UI.CreateButton (ProposeVert).SetText ('Add player').SetOnClick (AddPlayerClicked_ProposeNewTeam).SetColor (getColourCode ("Button|Light Blue")).SetInteractable (boolAddPlayerButtonEnabled);
+	UI.CreateButton (ProposeVert).SetText ('Invite players').SetInteractable (count (SelectedPlayerIDs) > 0).SetColor (getColourCode ("Button|Green")).SetOnClick (submitPlayerInvitations);
 
 	UI.CreateLabel (ProposeVert).SetText ('\nPlayer invite list:').SetColor (getColourCode ("sub-heading"));
 	-- UI.CreateLabel (ProposeVert).SetText ('  • ' .. PlayerName (Game, Game.Us.ID) .. ' (you)');
@@ -251,10 +309,6 @@ function BuildInvitePlayersToTeamUI ()
 		--A team of just yourself would be the same as leaving your team, so don't let them propose one.
 		UI.CreateLabel (ProposeVert).SetText('Add at least one other player before inviting');
 	end
-
-	UI.CreateButton (ProposeVert).SetText ('Add player').SetOnClick (AddPlayerClicked_InvitePlayers).SetColor (getColourCode ("Button|Light Blue"));
-	UI.CreateButton (ProposeVert).SetText ('Invite players').SetInteractable (count (SelectedPlayerIDs) > 0).SetColor (getColourCode ("Button|Green")).SetOnClick (submitPlayerInvitations);
-	AddPlayerClicked_InvitePlayers ();
 end
 
 function AddPlayerClicked_ProposeNewTeam ()
@@ -271,10 +325,15 @@ end
 
 function AddPlayerClicked_InvitePlayers ()
 	local players = filter (Game.Game.PlayingPlayers, IsPotentialTeammate);
+	local intMaxTeamSize = Mod.Settings.MaxTeamSize or 10000; --no setting means not defined, which means no limit (so just use 10000 b/c it's bigger than any WZ will ever be)
 
+	--
 	if (count (players) == 0) then
-		UI.Alert ("No players remain that can be added to the team");
+		UI.Alert ("No players remain that you can invite to a team");
 		return;
+	-- elseif (#SelectedPlayerIDs +1 >= intMaxTeamSize) then
+	-- 	UI.Alert ("Max team size of " ..tostring (intMaxTeamSize).. " has been reached");
+	-- 	return;
 	end
 
 	table.sort (players, function (a, b) return a.DisplayName (nil, false) < b.DisplayName (nil, false); end);
@@ -322,7 +381,7 @@ end
 
 function submitNewTeamProposal ()
 	if (count (SelectedPlayerIDs) == 0) then
-		UI.Alert ("A team needs at least one other player on it.  If you want to leave the team you're on, close this and use \"Leave my team\" instead.");
+		UI.Alert ("You must invite at least 1 player to create a new Team. If you want to leave the team you're on, close this and use \"Leave current team\" instead.");
 		return;
 	end
 
@@ -449,64 +508,72 @@ end
 -- 	end
 -- end
 
---boolEditMode==true indicates to use textboxes to let player update the data; ==false indicates to just use labels (uneditable)
+--strEditMode=="Edit" indicates to use textboxes to let player update the data; otherwise indicates to just use labels (uneditable)
 function showRPdata (game, vert, strEditMode)
 	local vertRPdata = UI.CreateVerticalLayoutGroup (vert);
-	if (game.Us == nil or game.Us.ID == nil) then return; end
+	-- if (game.Us == nil or game.Us.ID == nil) then return; end
+	local boolPlayerInGame = game.Us ~= nil and game.Us.ID ~= nil and game.Game.Players [game.Us.ID] ~= nil;
+
 	local publicGameData = Mod.PublicGameData;
-	if (publicGameData.RolePlayData == nil) then publicGameData.RolePlayData = {}; end
-	if (publicGameData.RolePlayData [game.Us.ID] == nil) then publicGameData.RolePlayData [game.Us.ID] = {}; end
-	local intWZteamNum = TeamOfPlayer (game, game.Us.ID, game.LatestStanding);
-	if (publicGameData.RolePlayData.Teams) == nil then publicGameData.RolePlayData.Teams = {}; publicGameData.RolePlayData.Teams [NoTeam] = nil; end --initialize team names; set NoTeam (-1) to nil -- no one can name "no team"
-	local strRPteamName = publicGameData.RolePlayData.Teams [intWZteamNum]; --(intWZteamNum == NoTeam and nil) or tostring (publicGameData.RolePlayData.Teams [intWZteamNum]);
 	local horz = UI.CreateHorizontalLayoutGroup (vertRPdata);
 	UI.CreateLabel (horz).SetText ("- - - - - - - RP Data - - - - - - -").SetColor ("#FFFF00");
-	btnRPdataSaveEdit = UI.CreateButton (horz).SetText (strEditMode).SetOnClick (
-		function ()
-			if (strEditMode == "Edit") then
-				-- btnRPdataSaveEdit.SetText ("Save");
-				UI.Destroy (vertRPdata);
-				showRPdata (game, vert, "Save");
-				-- showRPdata (game, vert, nil);
-			elseif (strEditMode == "Save") then
-				local payload = {};
-				payload.Message = "Update RP data";
-				payload.RPteamName = (intWZteamNum == NoTeam and nil) or (intWZteamNum ~= NoTeam and tboxRPteamName.GetText ());
-				payload.RPteamNum = intWZteamNum;
-				payload.RPname = tboxRPname.GetText ();
-				payload.RPtitle = tboxRPtitle.GetText ();
-				payload.RPtagline = tboxRPtagline.GetText ();
-				game.SendGameCustomMessage ("Sending RP data", payload,
-					function (returnvalue)
-						-- showedreturnmessage = false;
-						-- UI.Alert (returnvalue.Message);
-						-- btnRPdataSaveEdit.SetText ("Refresh");
-						UI.Destroy (vertRPdata);
-						showRPdata (game, vert, "Refresh");
-					end
-				);
-			else
-				--it must be "Refresh", just reload the form and set text back to Edit
-				UI.Destroy (vertRPdata);
-				-- btnRPdataSaveEdit.SetText ("Edit");
-				showRPdata (game, vert, "Edit");
-			end
-		end
-	); --.SetColor ("#00FFFF");
-	UI.CreateButton (horz).SetText ("All Players").SetOnClick (function () game.CreateDialog (createShowAllPlayerRPdataDialog); end);
 
-	local boolEditMode = strEditMode == "Save"; --if we're in "Save" mode, display editable fields for the local player
-	if (strEditMode == "Refresh") then
-		UI.CreateLabel (vertRPdata).SetText ("Hit refresh button to see updated data");
-	else
-		tboxRPteamName = showControlsLabelOrText (vertRPdata, tboxRPteamName, "Team Name", tostring (strRPteamName), boolEditMode, intWZteamNum ~= NoTeam); --set to non-interactable of player isn't on a WZ Team
-		-- if (intWZteamNum == NoTeam) then tboxRPteamName.SetInteractable (false); end --if player isn't on a team, disable this textbox
-		tboxRPname = showControlsLabelOrText (vertRPdata, tboxRPname, "Name", tostring (publicGameData.RolePlayData[game.Us.ID].Name), boolEditMode, true);
-		tboxRPtitle = showControlsLabelOrText (vertRPdata, tboxRPtitle, "Title", tostring (publicGameData.RolePlayData[game.Us.ID].Title), boolEditMode, true);
-		tboxRPtagline = showControlsLabelOrText (vertRPdata, tboxRPtagline, "Tagline", tostring (publicGameData.RolePlayData[game.Us.ID].Tagline), boolEditMode, true);
-		UI.CreateLabel (vertRPdata).SetText ("Home territory/bonus: " .. tostring ("tbd")); --Mod.PublicGameData.RolePlayData[game.Us.ID].));
-		UI.CreateLabel (vertRPdata).SetText ("Vassals: " .. tostring ("tbd")); --Mod.PublicGameData.RolePlayData[game.Us.ID].));
+	--if not a player in the game, skip over all the fields that show RP data about local player
+	if (boolPlayerInGame == true) then
+		if (publicGameData.RolePlayData == nil) then publicGameData.RolePlayData = {}; end
+		if (publicGameData.RolePlayData [game.Us.ID] == nil) then publicGameData.RolePlayData [game.Us.ID] = {}; end
+		local intWZteamNum = TeamOfPlayer (game, game.Us.ID, game.LatestStanding);
+		if (publicGameData.RolePlayData.Teams) == nil then publicGameData.RolePlayData.Teams = {}; publicGameData.RolePlayData.Teams [NoTeam] = nil; end --initialize team names; set NoTeam (-1) to nil -- no one can name "no team"
+		local strRPteamName = publicGameData.RolePlayData.Teams [intWZteamNum]; --(intWZteamNum == NoTeam and nil) or tostring (publicGameData.RolePlayData.Teams [intWZteamNum]);
+
+		btnRPdataSaveEdit = UI.CreateButton (horz).SetText (strEditMode).SetOnClick (
+			function ()
+				if (strEditMode == "Edit") then
+					-- btnRPdataSaveEdit.SetText ("Save");
+					UI.Destroy (vertRPdata);
+					showRPdata (game, vert, "Save");
+					-- showRPdata (game, vert, nil);
+				elseif (strEditMode == "Save") then
+					local payload = {};
+					payload.Message = "Update RP data";
+					payload.RPteamName = (intWZteamNum == NoTeam and nil) or (intWZteamNum ~= NoTeam and tboxRPteamName.GetText ());
+					payload.RPteamNum = intWZteamNum;
+					payload.RPname = tboxRPname.GetText ();
+					payload.RPtitle = tboxRPtitle.GetText ();
+					payload.RPtagline = tboxRPtagline.GetText ();
+					game.SendGameCustomMessage ("Sending RP data", payload,
+						function (returnvalue)
+							-- showedreturnmessage = false;
+							-- UI.Alert (returnvalue.Message);
+							-- btnRPdataSaveEdit.SetText ("Refresh");
+							UI.Destroy (vertRPdata);
+							showRPdata (game, vert, "Refresh");
+						end
+					);
+				else
+					--it must be "Refresh", just reload the form and set text back to Edit
+					UI.Destroy (vertRPdata);
+					-- btnRPdataSaveEdit.SetText ("Edit");
+					showRPdata (game, vert, "Edit");
+				end
+			end
+		); --.SetColor ("#00FFFF");
+
+		local boolEditMode = strEditMode == "Save"; --if we're in "Save" mode, display editable fields for the local player
+		if (strEditMode == "Refresh") then
+			UI.CreateLabel (vertRPdata).SetText ("Hit refresh button to see updated data");
+		else
+			tboxRPteamName = showControlsLabelOrText (vertRPdata, tboxRPteamName, "Team Name", tostring (strRPteamName), boolEditMode, intWZteamNum ~= NoTeam); --set to non-interactable of player isn't on a WZ Team
+			-- if (intWZteamNum == NoTeam) then tboxRPteamName.SetInteractable (false); end --if player isn't on a team, disable this textbox
+			tboxRPname = showControlsLabelOrText (vertRPdata, tboxRPname, "Name", tostring (publicGameData.RolePlayData[game.Us.ID].Name), boolEditMode, true);
+			tboxRPtitle = showControlsLabelOrText (vertRPdata, tboxRPtitle, "Title", tostring (publicGameData.RolePlayData[game.Us.ID].Title), boolEditMode, true);
+			tboxRPtagline = showControlsLabelOrText (vertRPdata, tboxRPtagline, "Tagline", tostring (publicGameData.RolePlayData[game.Us.ID].Tagline), boolEditMode, true);
+			UI.CreateLabel (vertRPdata).SetText ("Home territory/bonus: " .. tostring ("tbd")); --Mod.PublicGameData.RolePlayData[game.Us.ID].));
+			UI.CreateLabel (vertRPdata).SetText ("Vassals: " .. tostring ("tbd")); --Mod.PublicGameData.RolePlayData[game.Us.ID].));
+		end
 	end
+
+	UI.CreateButton (horz).SetText ("All Players").SetOnClick (function () game.CreateDialog (createShowAllPlayerRPdataDialog); end);
 end
 
 function showControlsLabelOrText (vert, tboxObject, strFieldName, strTextContent, boolEditMode, boolInteractable)
@@ -589,7 +656,7 @@ function showPeaceWarActions (game, vertWar)
 	btnDeclareWar = UI.CreateButton (vertWar).SetText ("Declare War").SetOnClick (OpenDeclareWar);
 	btnOfferPeace = UI.CreateButton (vertWar).SetText ("Offer Peace (NAP)").SetOnClick (OpenOfferPeace);
 
-	local boolSimulationOptionsEnabled = true; --false;
+	local boolSimulationOptionsEnabled = false; --true; --false;
 	if (boolSimulationOptionsEnabled == true) then
 		btnSimulateOfferWar = UI.CreateButton (vertWar).SetText ("Simulate War Declaration").SetOnClick (
 			function ()
