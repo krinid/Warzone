@@ -30,7 +30,7 @@ function Client_PresentSettingsUI (UIcontainer)
 	UI.CreateLabel (UIcontainer).SetText ('- - Team Size Settings - -').SetColor ("#FFFF00");
 	local horzMaxTeamSize = UI.CreateHorizontalLayoutGroup (UIcontainer);
 	UI.CreateLabel (horzMaxTeamSize).SetText ("Maximum team size").SetPreferredWidth (400);
-	UI.CreateNumberInputField (horzMaxTeamSize).SetInteractable (allow).SetPreferredWidth (50).SetInteractable (true).SetSliderMinValue (2).SetSliderMaxValue (10).SetWholeNumbers (false).SetValue (Mod.Settings.MaxTeamSize or 2);
+	UI.CreateNumberInputField (horzMaxTeamSize).SetInteractable (allow).SetPreferredWidth (50).SetInteractable (true).SetSliderMinValue (2).SetSliderMaxValue (10).SetWholeNumbers (false).SetValue (Mod.Settings.MaxTeamSize or 10000).SetInteractable (allow);
 	UI.CreateLabel (UIcontainer).SetText("• Max team size prevents teams from growing beyond a given # of players");
 
 	UI.CreateLabel (UI.CreateHorizontalLayoutGroup (UIcontainer)).SetText (' ');
