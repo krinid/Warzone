@@ -1,0 +1,1 @@
+When War.App teams are used and a teammate's Commander is killed, all members on that same team are eliminated.
