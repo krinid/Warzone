@@ -461,9 +461,9 @@ end
 --execute declaration of war for Player1 on Player2
 --if Player1 is a human player, always allow it; if Player1 is an AI, 
 function DeclareWar (Player1, Player2, game)
-	if (Player1 == Player2) then
-		return; --can't declare on self; not sure why the function would be called in this manner, but if it happens, don't act on it (it wouldn't have any impact anyhow but it would appear in the War list as being at war with oneself which is simply odd)
-	end
+	--can't declare on self; not sure why the function would be called in this manner, but if it happens, don't act on it (it wouldn't have any impact anyhow but it would appear in the War list as being at war with oneself which is simply odd)
+	--if player1 or player2 aren't valid playerIDs or Mod.PublicGameData.War isn't defined (this is game-breakingly tragic) or Mod.PublicGameData.War [Player1] isn't defined, do nothing and just return false; can't be at war with a player that is nil or has no War data
+	if (Player1 == nil or Player2 == nil or Player1 == Player2 or Mod.PublicGameData.War == nil or Mod.PublicGameData.War [Player1] == nil) then return (false); end
 
 	--can't declare war if (A) already Allied (on a Team) with target player (which could have happened after the turn advanced) or (B) already at war with the player
 	if (playersAreTeamMates (Player1, Player2, game, game.ServerGame.LatestTurnStanding) == false and InWar (Player1, Player2) == false) then
