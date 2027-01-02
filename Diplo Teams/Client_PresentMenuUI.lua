@@ -626,8 +626,9 @@ function createShowAllPlayerRPdataDialog (rootParent, setMaxSize, setScrollable,
 			--create label
 			UI.CreateLabel (horzPlayerInfo).SetText ("• [" ..player.DisplayName (game.LatestStanding, false).. "]");
 		else
+			UI.CreateLabel (horzPlayerInfo).SetText ("• ");
 			if (RPdata.Name ~= nil and RPdata.Name ~= "nil") then
-				UI.CreateLabel (horzPlayerInfo).SetText ("• RP Name: ");
+				UI.CreateLabel (horzPlayerInfo).SetText ("RP Name: ");
 				UI.CreateLabel (horzPlayerInfo).SetText (tostring (RPdata.Name).. " ").SetColor (getColourCode ("minor heading"));
 			end
 			UI.CreateLabel (horzPlayerInfo).SetText ("[" ..player.DisplayName (game.LatestStanding, false).. "]");
