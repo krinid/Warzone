@@ -284,6 +284,9 @@ function split (inputstr, sep)
 end
 
 function InWar (Player1, Player2)
+	--if player1 or player2 aren't valid playerIDs or Mod.PublicGameData.War isn't defined (this is game-breakingly tragic) or Mod.PublicGameData.War [Player1] isn't defined, do nothing and just return false; can't be at war with a player that is nil or has no War data
+	if (Player1 == nil or Player2 == nil or Mod.PublicGameData.War == nil or Mod.PublicGameData.War [Player1] == nil) then return (false); end
+
 	for _,pID in pairs (Mod.PublicGameData.War [Player1]) do
 		-- print ("[WAR LIST] " ..tostring (Player1).." vs " ..tostring (Player2) .. " --> " ..tostring (pID == Player2));
 		if (pID == Player2) then

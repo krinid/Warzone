@@ -1,0 +1,6 @@
+Succsesful attacks in a row (a combo) gives extra income. The best combo a player gets each turn gives income as such :
+Combo -> Income
+10+ -> 10
+5-9 -> 5
+3-4 -> 1
+0-2 -> 0
