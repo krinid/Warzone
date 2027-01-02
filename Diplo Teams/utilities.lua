@@ -1,5 +1,6 @@
 --Defined value representing that a player is not on a team; anything from 0 or higher is a team assignment
 NoTeam = -1;
+intNoTeam = -1; --switching to this variable but leave the old one for backwards compatibility until I'm sure all the old references are gone
 
 function map (array, func)
 	local new_array = {};

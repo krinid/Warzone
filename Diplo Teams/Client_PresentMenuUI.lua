@@ -164,7 +164,9 @@ function getWZRPplayerName (game, playerID)
 	local strWZplayerName = tostring (PlayerName (game, playerID));
 	local strRPplayerName = tostring (getRPname (playerID));
 	-- return (strRPplayerName.. " [" ..tostring (strWZplayerName).. "]");
-	return (strWZplayerName.. " [" ..tostring (strRPplayerName).. "]");
+	if (strRPplayerName ~= nil and strRPplayerName ~= "nil") then return (strRPplayerName.. " [" ..tostring (strWZplayerName).. "]");
+	else return ("[" ..tostring (strWZplayerName).. "]");
+	end
 end
 
 --shows a list of players, such as "Alice, Bob and Carol"
@@ -586,8 +588,14 @@ end
 
 function createShowAllPlayerRPdataDialog (rootParent, setMaxSize, setScrollable, game, close)
 	setMaxSize (600, 500);
-	local vertRPdata = UI.CreateVerticalLayoutGroup (rootParent);
-	local vertNoRPdata = UI.CreateVerticalLayoutGroup (rootParent);
+	local vertTeams = UI.CreateVerticalLayoutGroup (rootParent).SetFlexibleWidth (1);
+	local tblTeams_Verts = {}; --use to hold vert object for each team to group the info for all players on a single team together
+	local vertNoTeam = UI.CreateVerticalLayoutGroup (rootParent).SetFlexibleWidth (1);
+	UI.CreateLabel (vertNoTeam).SetText ("- - Unteamed players - -").SetColor (getColourCode ("subheading"));
+
+	-- local vertNoRPdata_Teams = UI.CreateVerticalLayoutGroup (rootParent).SetFlexibleWidth (1);
+	-- local tblNoRPdata_Teams_Verts = {}; --use to hold vert object for each team to group the info for all players on a single team together
+	-- local vertNoRPdata_NoTeam = UI.CreateVerticalLayoutGroup (rootParent).SetFlexibleWidth (1);
 	local publicGameData = Mod.PublicGameData;
 	if (publicGameData.RolePlayData == nil) then publicGameData.RolePlayData = {}; end
 	if (publicGameData.RolePlayData [game.Us.ID] == nil) then publicGameData.RolePlayData [game.Us.ID] = {}; end
@@ -597,9 +605,46 @@ function createShowAllPlayerRPdataDialog (rootParent, setMaxSize, setScrollable,
 		local intWZteamNum = TeamOfPlayer (game, playerID, game.LatestStanding);
 		local strWZteamLetters = numberToLetters (intWZteamNum);
 		local strRPteamName = publicGameData.RolePlayData.Teams [intWZteamNum];
-		if (RPdata == nil) then UI.CreateLabel (vertNoRPdata).SetText ("• [" ..player.DisplayName (nil, false).. "/WZ Team " ..tostring (strWZteamLetters).. "] RP Team: " ..tostring (strRPteamName).. ", [no data]");
-		else UI.CreateLabel (vertRPdata).SetText ("• [" ..player.DisplayName (nil, false).. "/WZ Team " ..tostring (strWZteamLetters).. "] RP Team: " ..tostring (strRPteamName).. ", Name: " ..tostring (RPdata.Name).. ", Title: " ..tostring (RPdata.Title).. ", Tagline: " ..tostring (RPdata.Tagline));
+		local vertContainer = vertNoTeam; --the vert container to write this user's data into, separate verts for Teams vs Solo players; default to NoTeam vert
+
+		-- if (intWZteamNum == intNoTeam) then vertContainer = vertNoTeam;
+		-- 	--no RP data defined for this player
+		-- 	vertContainer = intWZteamNum == intNoTeam and vertNoRPdata_NoTeam or vertNoRPdata_Teams;
+		-- 	UI.CreateLabel (vertContainer).SetText ("• [" ..player.DisplayName (nil, false).. "/WZ Team " ..tostring (strWZteamLetters).. "]");
+		-- 	-- UI.CreateLabel (vertContainer).SetText ("• [" ..player.DisplayName (nil, false).. "/WZ Team " ..tostring (strWZteamLetters).. "] RP Team: " ..tostring (strRPteamName).. ", [no data]");
+		if (intWZteamNum ~= intNoTeam) then
+			if (tblTeams_Verts [intWZteamNum] == nil) then
+				tblTeams_Verts [intWZteamNum] = UI.CreateVerticalLayoutGroup (vertTeams).SetFlexibleWidth (1);
+				UI.CreateLabel (tblTeams_Verts [intWZteamNum]).SetText ("- - RP Team: " ..tostring (strRPteamName).. " [WZ Team " ..tostring (strWZteamLetters).. "] - -").SetColor (getColourCode ("subheading"));
+			end
+			vertContainer = tblTeams_Verts [intWZteamNum];
 		end
+
+		local horzPlayerInfo = UI.CreateHorizontalLayoutGroup (vertContainer);
+		if (RPdata == nil) then
+			--no RP data defined for this player
+			--create label
+			UI.CreateLabel (horzPlayerInfo).SetText ("• [" ..player.DisplayName (game.LatestStanding, false).. "]");
+		else
+			if (RPdata.Name ~= nil and RPdata.Name ~= "nil") then
+				UI.CreateLabel (horzPlayerInfo).SetText ("• RP Name: ");
+				UI.CreateLabel (horzPlayerInfo).SetText (tostring (RPdata.Name).. " ").SetColor (getColourCode ("minor heading"));
+			end
+			UI.CreateLabel (horzPlayerInfo).SetText ("[" ..player.DisplayName (game.LatestStanding, false).. "]");
+			-- UI.CreateLabel (horzPlayerInfo).SetText (" [" ..player.DisplayName (nil, false).. "], Title: " ..tostring (RPdata.Title).. ", Tagline: " ..tostring (RPdata.Tagline));
+			if (RPdata.Title ~= nil and RPdata.Title ~= "nil") then UI.CreateLabel (vertContainer).SetText ("          • Title: " ..tostring (RPdata.Title)); end
+			if (RPdata.Tagline ~= nil and RPdata.Tagline ~= "nil") then UI.CreateLabel (vertContainer).SetText ("          • Tagline: " ..tostring (RPdata.Tagline)); end
+		end
+
+		-- 	-- vertContainer = intWZteamNum == intNoTeam and vertNoTeam or vertTeams;
+		-- 	local horzPlayerInfo = UI.CreateHorizontalLayoutGroup (vertContainer);
+		-- 	-- UI.CreateLabel (horzPlayerInfo).SetText ("• [" ..player.DisplayName (nil, false).. "/WZ Team " ..tostring (strWZteamLetters).. "] RP Team: " ..tostring (strRPteamName).. ", Name: " ..tostring (RPdata.Name).. ", Title: " ..tostring (RPdata.Title).. ", Tagline: " ..tostring (RPdata.Tagline));
+		-- 	-- UI.CreateLabel (vertContainer).SetText ("• [" ..player.DisplayName (nil, false).. "/WZ Team " ..tostring (strWZteamLetters).. "] RP Team: " ..tostring (strRPteamName).. ", Name: " ..tostring (RPdata.Name).. ", Title: " ..tostring (RPdata.Title).. ", Tagline: " ..tostring (RPdata.Tagline));
+		-- 	-- UI.CreateLabel (vertContainer).SetText ("• RP Name: " ..tostring (RPdata.Name).. " [" ..player.DisplayName (nil, false).. "], Title: " ..tostring (RPdata.Title).. ", Tagline: " ..tostring (RPdata.Tagline));
+		-- 	UI.CreateLabel (horzPlayerInfo).SetText ("• RP Name: ");
+		-- 	UI.CreateLabel (horzPlayerInfo).SetText (tostring (RPdata.Name)).SetColor (getColourCode ("minor heading"));
+		-- 	UI.CreateLabel (horzPlayerInfo).SetText (" [" ..player.DisplayName (nil, false).. "], Title: " ..tostring (RPdata.Title).. ", Tagline: " ..tostring (RPdata.Tagline));
+		-- end
 	end
 end
 
@@ -656,7 +701,7 @@ function showPeaceWarActions (game, vertWar)
 	btnDeclareWar = UI.CreateButton (vertWar).SetText ("Declare War").SetOnClick (OpenDeclareWar);
 	btnOfferPeace = UI.CreateButton (vertWar).SetText ("Offer Peace (NAP)").SetOnClick (OpenOfferPeace);
 
-	local boolSimulationOptionsEnabled = true; --false;
+	local boolSimulationOptionsEnabled = false; --true; --false;
 	if (boolSimulationOptionsEnabled == true) then
 		btnSimulateOfferWar = UI.CreateButton (vertWar).SetText ("Simulate War Declaration").SetOnClick (
 			function ()
@@ -881,14 +926,14 @@ function acceptDeclinePeaceOffer (game, data)
 end
 
 function toname (playerid, game)
-	return (game.Game.Players [tonumber (playerid)].DisplayName (nil, false));
+	return (game.Game.Players [tonumber (playerid)].DisplayName (game.LatestStanding, false));
 end
 
 function OpenDeclareWar ()
 	DeleteUI ();
 	local vert = UI.CreateVerticalLayoutGroup (mainUI);
 	UI.CreateLabel (vert).SetText ("[DECLARE WAR]").SetColor (getColourCode ("main heading"));
-	UI.CreateLabel (vert).SetText ("You declare war on a player in order to attack them. If you are in a Team Alliance with a player, you must first Offer Peace (NAP) before you can declare war on them\n");
+	UI.CreateLabel (vert).SetText ("You must declare war on a player in order to attack them. If you are in a Team Alliance with a player, you must first leave the Team before you can declare war on them\n");
 	local horz = UI.CreateHorizontalLayoutGroup (mainUI);
 	textelem = UI.CreateLabel (horz).SetText ("Declare war on: ").SetColor ("#FF0000");
 	TargetPlayerBtn = UI.CreateButton (horz).SetText ("Select player...").SetOnClick (TargetPlayerClickedDeclareWar);
